@@ -1,0 +1,3 @@
+# public/core.js, public/dashboard.css and public/mermaid.min.js are committed: they are the built
+# rendering engine and the vendored Mermaid that `npm run server` serves.
+node_modules/

@@ -1,0 +1,66 @@
+{
+  "name": "aidlc-dashboard",
+  "displayName": "AIDLC Dashboard",
+  "description": "Dashboard para workflows AI-DLC v2 (aidlc/) e v1 (aidlc-docs/): fases, stages, sensores, conhecimento, auditoria e tokens. Detecta a versão pelo workspace.",
+  "version": "0.3.6",
+  "publisher": "aws-samples",
+  "license": "MIT-0",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "aidlcDashboard.open",
+        "title": "AIDLC: Open Dashboard",
+        "icon": "$(dashboard)"
+      },
+      {
+        "command": "aidlcDashboard.openV2",
+        "title": "AIDLC: Open AI-DLC v2 Dashboard"
+      },
+      {
+        "command": "aidlcDashboard.openV1",
+        "title": "AIDLC: Open AI-DLC v1 Dashboard"
+      },
+      {
+        "command": "aidlcDashboard.selectProject",
+        "title": "AIDLC: Select Project Folder…"
+      }
+    ],
+    "configuration": {
+      "title": "AIDLC Dashboard",
+      "properties": {
+        "aidlcDashboard.version": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "v2",
+            "v1"
+          ],
+          "enumDescriptions": [
+            "Detect from the workspace: aidlc/ opens v2, aidlc-docs/ opens v1 (in any open folder or subfolder)",
+            "Always open the AI-DLC v2 dashboard (aidlc/)",
+            "Always open the AI-DLC v1 dashboard (aidlc-docs/)"
+          ],
+          "default": "auto",
+          "description": "Which dashboard AIDLC: Open Dashboard shows."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "20.11.0",
+    "@types/vscode": "1.80.0",
+    "typescript": "5.4.5"
+  }
+}

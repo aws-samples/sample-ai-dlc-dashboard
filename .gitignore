@@ -1,0 +1,14 @@
+# macOS
+.DS_Store
+
+# Node / extension build
+aidlc-dashboard-extension/node_modules/
+aidlc-dashboard-extension/out/
+aidlc-dashboard-extension/*.vsix
+web/node_modules/
+# Public package assembled by scripts/build-public.js
+dist-public/
+_public/
+.env*
+.secrets.baseline
+release/scans/*.zip

@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4QRsuUun88lFGGrodPgIVue0v6NoDCxPLj3e8rD1hnk='; style-src 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'"><!-- pragma: allowlist secret -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI-DLC v1 — Dashboard de Acompanhamento</title>
+<style>
+  :root {
+    --bg: #0f1117; --surface: #1a1d27; --surface2: #242736; --border: #2e3345;
+    --text: #e4e7ef; --muted: #8b92a8; --accent: #6c63ff; --accent-glow: rgba(108,99,255,.15);
+    --green: #34d399; --green-bg: rgba(52,211,153,.1);
+    --yellow: #fbbf24; --yellow-bg: rgba(251,191,36,.1);
+    --red: #f87171; --red-bg: rgba(248,113,113,.1);
+    --blue: #60a5fa; --blue-bg: rgba(96,165,250,.1);
+    --purple: #a78bfa;
+    --inception: #60a5fa; --construction: #34d399; --operations: #fbbf24;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 18px 80px; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.3px; }
+  h2 { font-size: 1.05rem; font-weight: 600; margin-bottom: 12px; }
+  h3 { font-size: .78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; }
+
+  .header { display: flex; align-items: center; gap: 14px; padding: 14px 0 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .header .sub { color: var(--muted); font-size: .82rem; }
+  .spacer { flex: 1 1 auto; }
+  .lang-sel { display: flex; gap: 4px; }
+  .lang-sel button { cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 999px; padding: 3px 10px; font-size: .72rem; font-weight: 700; letter-spacing: .03em; }
+  .lang-sel button:hover { border-color: var(--accent); color: var(--text); }
+  .lang-sel button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .btn { cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 8px 15px; border-radius: var(--radius-sm); font-size: .82rem; font-weight: 600; transition: all .15s; white-space: nowrap; }
+  .btn:hover { background: var(--surface2); border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.1); }
+  .btn.ghost { background: transparent; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Empty / drop */
+  .dropzone { border: 2px dashed var(--border); border-radius: 16px; padding: 46px 28px; text-align: center; background: var(--surface); transition: all .15s; margin-top: 32px; }
+  .dropzone.drag { border-color: var(--accent); background: var(--surface2); }
+  .dropzone .big { font-size: 44px; margin-bottom: 8px; }
+  .dropzone h2 { margin: 0 0 6px; font-size: 1.15rem; }
+  .dropzone p { margin: 4px auto; color: var(--muted); max-width: 560px; font-size: .9rem; }
+  .dropzone .actions { margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .hint { margin-top: 22px; font-size: .74rem; color: var(--muted); background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; display: inline-block; text-align: left; max-width: 640px; }
+  .hint code { background: var(--border); padding: 1px 6px; border-radius: 5px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin: 18px 0 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .tab { cursor: pointer; padding: 9px 16px; font-size: .86rem; font-weight: 600; color: var(--muted);
+    border: none; background: none; border-bottom: 2px solid transparent; transition: all .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab .pip { font-size: .68rem; background: var(--accent-glow); color: var(--purple); border-radius: 10px; padding: 1px 7px; margin-left: 5px; font-weight: 700; }
+  .tab .pip.warn { background: var(--yellow-bg); color: var(--yellow); }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 13px 14px; }
+  .stat-value { font-size: 1.55rem; font-weight: 800; color: var(--accent); letter-spacing: -.5px; }
+  .stat-value.green { color: var(--green); } .stat-value.yellow { color: var(--yellow); } .stat-value.blue { color: var(--blue); }
+  .stat-label { font-size: .72rem; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: .4px; }
+  .stat-sub { font-size: .72rem; color: var(--muted); margin-top: 3px; }
+
+  .progress-container { width: 100%; height: 9px; background: var(--surface2); border-radius: 5px; overflow: hidden; margin: 10px 0 4px; }
+  .progress-bar { height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--accent), var(--purple)); transition: width .5s ease; }
+
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+  .badge.done { background: var(--green-bg); color: var(--green); }
+  .badge.progress { background: var(--yellow-bg); color: var(--yellow); }
+  .badge.pending { background: var(--surface2); color: var(--muted); }
+  .badge.skipped { background: var(--red-bg); color: var(--red); }
+  .badge.analysis { background: transparent; color: var(--yellow); border: 1px dashed var(--yellow); }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .74rem; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dotx { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* Phases */
+  .phase { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; overflow: hidden; }
+  .phase-head { display: flex; align-items: center; gap: 12px; padding: 13px 16px; cursor: pointer; user-select: none; border-left: 4px solid var(--border); }
+  .phase.inception .phase-head { border-left-color: var(--inception); }
+  .phase.construction .phase-head { border-left-color: var(--construction); }
+  .phase.operations .phase-head { border-left-color: var(--operations); }
+  .phase-head:hover { background: var(--surface2); }
+  .phase-icon { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .82rem; flex: 0 0 auto; }
+  .phase-icon.done { background: var(--green-bg); color: var(--green); }
+  .phase-icon.active { background: var(--yellow-bg); color: var(--yellow); animation: pulse 2s infinite; }
+  .phase-icon.pending { background: var(--surface2); color: var(--muted); }
+  .phase-title { font-weight: 700; font-size: .98rem; }
+  .phase-blurb { color: var(--muted); font-size: .78rem; }
+  .phase-pct { font-weight: 800; font-size: .95rem; }
+  .chev { transition: transform .2s; color: var(--muted); font-size: .8rem; }
+  .phase.collapsed .chev { transform: rotate(-90deg); }
+  .phase.collapsed .phase-body { display: none; }
+  .phase-barline { height: 5px; background: var(--surface2); }
+  .phase-barline > span { display: block; height: 100%; transition: width .5s ease; }
+  .phase.inception .phase-barline > span { background: var(--inception); }
+  .phase.construction .phase-barline > span { background: var(--construction); }
+  .phase.operations .phase-barline > span { background: var(--operations); }
+  .phase-body { padding: 8px 16px 14px; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .5; } }
+
+  .stage { border: 1px solid var(--border); border-radius: var(--radius-sm); margin-top: 10px; overflow: hidden; background: var(--surface2); border-left: 3px solid transparent; }
+  .stage.done { border-left-color: var(--green); }
+  .stage.progress { border-left-color: var(--yellow); }
+  .stage.pending { border-left-color: var(--border); }
+  .stage.skipped { border-left-color: var(--muted); opacity: .62; }
+  .stage-head { display: flex; align-items: center; gap: 10px; padding: 10px 13px; cursor: pointer; user-select: none; }
+  .stage-head:hover { background: var(--surface); }
+  .stage-name { font-weight: 600; font-size: .86rem; }
+  .stage-meta { color: var(--muted); font-size: .76rem; }
+  .stage-chev { transition: transform .2s; color: var(--muted); font-size: .7rem; }
+  .stage.open .stage-chev { transform: rotate(90deg); }
+  .stage-body { padding: 2px 13px 12px; display: none; }
+  .stage.open .stage-body { display: block; }
+
+  .files { list-style: none; }
+  .file-row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; border-top: 1px solid var(--border); font-size: .84rem; }
+  .file-row:first-child { border-top: none; }
+  .file-row.click { cursor: pointer; } .file-row.click:hover { background: var(--surface); border-radius: 6px; }
+  .file-ic { width: 18px; text-align: center; flex: 0 0 auto; }
+  .file-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-name .path { color: var(--muted); font-size: .7rem; }
+  .file-prog { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .mini-bar { width: 78px; height: 6px; border-radius: 5px; background: var(--border); overflow: hidden; }
+  .mini-bar > span { display: block; height: 100%; background: var(--green); }
+  .file-count { font-size: .72rem; color: var(--muted); min-width: 42px; text-align: right; }
+  .empty-note { color: var(--muted); font-size: .8rem; padding: 10px 2px; }
+
+  /* Questions */
+  .q-item { border-top: 1px solid var(--border); padding: 9px 0; font-size: .85rem; display: flex; gap: 10px; align-items: flex-start; }
+  .q-item:first-of-type { border-top: none; }
+  .q-mark { flex: 0 0 auto; margin-top: 1px; }
+  .q-text { flex: 1 1 auto; }
+  .q-src { color: var(--muted); font-size: .7rem; }
+
+  /* Files tab */
+  .files-layout { display: grid; grid-template-columns: 300px 1fr; gap: 12px; }
+  @media (max-width: 760px) { .files-layout { grid-template-columns: 1fr; } }
+  .file-tree { max-height: 560px; overflow: auto; }
+  .tree-row { padding: 6px 10px; font-size: .82rem; cursor: pointer; border-radius: 6px; display: flex; gap: 8px; align-items: center; }
+  .tree-row:hover { background: var(--surface2); }
+  .tree-row.sel { background: var(--accent-glow); color: var(--purple); }
+  .tree-row .depth { display: inline-block; }
+  .viewer { max-height: 560px; overflow: auto; font-size: .86rem; }
+  .viewer pre { white-space: pre-wrap; word-break: break-word; background: var(--surface2); padding: 14px; border-radius: 8px; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; line-height: 1.55; }
+  .viewer .md h1, .viewer .md h2, .viewer .md h3 { color: var(--text); margin: 14px 0 8px; text-transform: none; letter-spacing: 0; }
+  .viewer .md h1 { font-size: 1.2rem; } .viewer .md h2 { font-size: 1.05rem; } .viewer .md h3 { font-size: .92rem; }
+  .viewer .md p { margin: 8px 0; } .viewer .md ul { margin: 8px 0 8px 20px; } .viewer .md li { margin: 3px 0; }
+  .viewer .md code { background: var(--surface2); padding: 1px 5px; border-radius: 4px; font-size: .82em; }
+  .viewer .md pre code { display: block; padding: 12px; }
+  .viewer .md table { border-collapse: collapse; margin: 10px 0; font-size: .82rem; }
+  .viewer .md th, .viewer .md td { border: 1px solid var(--border); padding: 5px 9px; }
+  .viewer .md th { background: var(--surface2); }
+  .viewer .md .cbx { color: var(--green); } .viewer .md .cbo { color: var(--muted); }
+
+  /* Tokens */
+  .token-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 6px; }
+  .token-table th, .token-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  .token-table th { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .4px; }
+  .token-table td.num, .token-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { font-size: .68rem; padding: 1px 8px; border-radius: 10px; background: var(--surface2); color: var(--muted); }
+  .harness-note { font-size: .76rem; color: var(--muted); background: var(--surface2); border-radius: 8px; padding: 10px 13px; margin-bottom: 12px; }
+
+  .reload-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 4px; flex-wrap: wrap; }
+  .path-chip { font-size: .76rem; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 5px 11px; font-family: ui-monospace, Menlo, monospace; }
+  .auto-wrap { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--muted); user-select: none; }
+  .auto-wrap.disabled { opacity: .45; cursor: not-allowed; }
+  .switch { position: relative; width: 38px; height: 20px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .track { position: absolute; inset: 0; background: var(--border); border-radius: 999px; transition: background .18s; cursor: pointer; }
+  .switch .track::before { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform .18s; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::before { transform: translateX(18px); }
+  .switch input:disabled + .track { cursor: not-allowed; }
+  .auto-status { font-size: .72rem; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; }
+  .auto-status .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--construction, #35c27a); box-shadow: 0 0 0 0 rgba(53,194,122,.6); }
+  .auto-status.polling .live-dot { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(53,194,122,.5); } 70% { box-shadow: 0 0 0 6px rgba(53,194,122,0); } 100% { box-shadow: 0 0 0 0 rgba(53,194,122,0); } }
+  @media (prefers-reduced-motion: reduce) { .auto-status.polling .live-dot { animation: none; } }
+  .flash-upd { animation: flashUpd 1.1s ease-out; }
+  @keyframes flashUpd { 0% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .flash-upd { animation: none; } }
+  .foot { text-align: center; color: var(--muted); font-size: .72rem; margin-top: 28px; }
+  .hidden { display: none !important; }
+
+  /* Process tab */
+  .proc-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 640px) { .proc-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .proc-sum-box { background: var(--surface2); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; }
+  .proc-sum-box b { font-size: 1.5rem; line-height: 1.1; }
+  .proc-sum-box span { color: var(--muted); font-size: .74rem; text-transform: uppercase; letter-spacing: .4px; }
+  .proc-sum-box.run b { color: var(--green); } .proc-sum-box.skip b { color: var(--red); }
+  .proc-sum-box.pending b { color: var(--yellow); } .proc-sum-box.ph b { color: var(--muted); }
+  .proc-warn { margin-top: 10px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--yellow-bg); color: var(--yellow); font-size: .8rem; }
+  .proc-phase { margin: 14px 0 6px; }
+  .proc-phase-head { padding: 6px 2px 8px; border-bottom: 2px solid var(--border); margin-bottom: 8px; }
+  .proc-phase.inception .proc-phase-head { border-color: var(--inception); }
+  .proc-phase.construction .proc-phase-head { border-color: var(--construction); }
+  .proc-phase.operations .proc-phase-head { border-color: var(--operations); }
+  .proc-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .proc-stage { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border); border-radius: var(--radius-sm); }
+  .proc-stage.dec-run { border-left-color: var(--green); }
+  .proc-stage.dec-skip { border-left-color: var(--red); opacity: .72; }
+  .proc-stage.dec-pending, .proc-stage.dec-unrecorded { border-left-color: var(--yellow); }
+  .proc-stage.st-current, .proc-stage.st-awaiting { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
+  .proc-stage.st-awaiting .proc-num { background: var(--yellow-bg); color: var(--yellow); }
+  .proc-stage summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; }
+  .proc-stage summary::-webkit-details-marker { display: none; }
+  .proc-num { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--muted); }
+  .proc-stage.st-done .proc-num { background: var(--green-bg); color: var(--green); }
+  .proc-stage.st-current .proc-num { background: var(--yellow-bg); color: var(--yellow); }
+  .proc-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .proc-title { font-weight: 700; font-size: .92rem; }
+  .proc-slug { font-size: .7rem; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .proc-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .proc-kind { font-style: normal; font-size: .64rem; font-weight: 700; letter-spacing: .4px; padding: 1px 7px; border-radius: 10px; background: var(--surface2); color: var(--muted); }
+  .proc-kind.always { color: var(--blue); background: var(--blue-bg); }
+  .proc-kind.conditional { color: var(--yellow); background: var(--yellow-bg); }
+  .proc-kind.perunit { color: var(--purple); background: var(--accent-glow); }
+  .proc-reason { font-size: .78rem; color: var(--text); opacity: .85; }
+  .proc-changed { font-size: .78rem; color: var(--yellow); }
+  .proc-right { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; max-width: 40%; }
+  .proc-dec { font-size: .72rem; font-weight: 700; text-transform: uppercase; padding: 3px 10px; border-radius: 20px; background: var(--surface2); color: var(--muted); }
+  .proc-dec.run { background: var(--green-bg); color: var(--green); }
+  .proc-dec.skip { background: var(--red-bg); color: var(--red); }
+  .proc-dec.pending, .proc-dec.unrecorded { background: var(--yellow-bg); color: var(--yellow); }
+  .proc-st { font-size: .76rem; font-weight: 600; }
+  .proc-body { padding: 0 12px 12px 50px; font-size: .84rem; display: flex; flex-direction: column; gap: 8px; }
+  .proc-sec ul { margin-left: 18px; }
+  .proc-outs { list-style: none; margin-left: 0 !important; }
+  .proc-outs li { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--muted); }
+  .proc-outs li.has { color: var(--green); }
+  .proc-open { padding: 1px 8px; font-size: .7rem; }
+  .proc-units { display: flex; gap: 6px; flex-wrap: wrap; }
+  .proc-unit { font-size: .74rem; padding: 2px 9px; border-radius: 12px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  button.proc-unit { cursor: pointer; font: inherit; font-size: .74rem; }
+  .proc-unit.has { color: var(--green); border-color: var(--green); }
+  @media (max-width: 640px) { .proc-stage summary { flex-wrap: wrap; } .proc-right { max-width: 100%; align-items: flex-start; text-align: left; } .proc-body { padding-left: 12px; } }
+/* Inside the IDE extension the folder comes from the workspace and changes are watched */
+.ide-host #pickInputBtn, .ide-host #autoWrap, .ide-host #switchTokensBtn, .ide-host #pickTokensBtn { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div>
+      <h1 data-i18n="h1">Dashboard de Acompanhamento — AI-DLC v1</h1>
+      <div class="sub" data-i18n-html="sub">Leitura 100% local da pasta <code>aidlc-docs/</code>. Nenhum arquivo sai da sua máquina.</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="lang-sel" id="langSel" role="group" aria-label="Language"><button type="button" data-lang="pt">PT</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="es">ES</button></div>
+    <button class="btn ghost reload-btn hidden" id="reloadBtn" data-i18n="reload">↻ Recarregar</button>
+    <button class="btn primary pick-btn" id="pickBtnTop">Escolher pasta</button>
+  </header>
+
+  <!-- EMPTY STATE -->
+  <section id="emptyState">
+    <div class="dropzone" id="dropzone">
+      <div class="big">📂</div>
+      <h2 data-i18n="emptyTitle">Selecione a pasta do projeto AI-DLC</h2>
+      <p data-i18n-html="emptyDesc">Aponte para a pasta que contém <code>aidlc-docs/</code> (ou a própria <code>aidlc-docs/</code>). O dashboard lê os <code>.md</code> gerados pelo workflow e monta o progresso Inception → Construction → Operations.</p>
+      <div class="actions">
+        <button class="btn primary pick-btn" data-i18n="pickEllipsis">Escolher pasta…</button>
+        <button class="btn" id="pickInputBtn" data-i18n="pickInput">Selecionar via input</button>
+        <input type="file" id="dirInput" webkitdirectory directory multiple class="hidden" />
+      </div>
+      <div class="hint" data-i18n-html="hint">
+        <strong>Como funciona:</strong> tudo roda no navegador, 100% local. Lê <code>aidlc-state.md</code>, os <code>plans/*.md</code>
+        (checkboxes <code>[ ]</code>/<code>[x]</code> e tags <code>[Answer]:</code>), requisitos, user stories, design e build-and-test.
+        A aba <strong>Tokens</strong> lê os transcripts do seu agente (Kiro = créditos por turno; Claude Code = tokens + custo USD) — pasta selecionada à parte.
+        Em navegadores sem seletor de diretório, use "Selecionar via input".
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="hidden">
+    <div class="reload-bar">
+      <span class="path-chip" id="rootChip">aidlc-docs/</span>
+      <span class="stage-meta" id="scanMeta"></span>
+      <span class="spacer" style="flex:1"></span>
+      <label class="auto-wrap" id="autoWrap" title="Relê a pasta automaticamente e atualiza quando algum .md mudar">
+        <span class="switch"><input type="checkbox" id="autoToggle" checked /><span class="track"></span></span>
+        <span>Auto-refresh</span>
+      </label>
+      <span class="auto-status hidden" id="autoStatus"><span class="live-dot"></span><span id="autoStatusText"></span></span>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="overview" data-i18n="tabOverview">Visão geral</button>
+      <button class="tab" data-tab="process" data-i18n="tabProcess">Processo</button>
+      <button class="tab" data-tab="phases" data-i18n="tabPhases">Fases &amp; estágios</button>
+      <button class="tab" data-tab="questions"><span data-i18n="tabQuestions">Perguntas</span> <span class="pip" id="qPip">0</span></button>
+      <button class="tab" data-tab="files" data-i18n="tabFiles">Arquivos</button>
+      <button class="tab" data-tab="tokens">Tokens</button>
+    </nav>
+
+    <div id="tab-overview" class="tabpane"></div>
+    <div id="tab-process" class="tabpane hidden"></div>
+    <div id="tab-phases" class="tabpane hidden"></div>
+    <div id="tab-questions" class="tabpane hidden"></div>
+    <div id="tab-files" class="tabpane hidden"></div>
+    <div id="tab-tokens" class="tabpane hidden"></div>
+
+    <div class="foot" data-i18n-html="foot">
+      AI-DLC v1 Progress Dashboard · leitura local · formato <a href="https://github.com/awslabs/aidlc-workflows/tree/v1.0.1" target="_blank" rel="noopener noreferrer">awslabs/aidlc-workflows@v1.0.1</a>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ========== Model: phases -> stages ==========
+  const MODEL = [
+    { key: "inception", name: "Inception", cssClass: "inception", icon: "🔵", blurbKey: "blurbInception",
+      stages: [
+        { name: "Execution Plan", stateKeys: ["workflow planning", "execution plan"], match: ["inception/plans/execution-plan.md"] },
+        { name: "Reverse Engineering (brownfield)", stateKeys: ["reverse engineering"], optional: true, match: ["inception/reverse-engineering/"] },
+        { name: "Requirements", stateKeys: ["requirements analysis", "requirements"], match: ["inception/requirements/requirements.md", "inception/requirements/requirement-verification-questions.md"] },
+        { name: "User Stories", stateKeys: ["user stories"], optional: true, match: ["inception/user-stories/"] },
+        { name: "Application Design", stateKeys: ["application design"], optional: true, match: ["inception/application-design/"] },
+      ] },
+    { key: "construction", name: "Construction", cssClass: "construction", icon: "🟢", blurbKey: "blurbConstruction",
+      stages: [
+        { name: "Plans (por unidade)", lk: "stPlans", stateKeys: [], match: ["construction/plans/"] },
+        { name: "Functional Design", stateKeys: ["functional design"], optional: true, match: ["functional-design/"], suffix: true },
+        { name: "NFR Requirements & Design", stateKeys: ["nfr requirements", "nfr design"], optional: true, match: ["nfr-requirements/", "nfr-design/"], suffix: true },
+        { name: "Infrastructure Design", stateKeys: ["infrastructure design"], optional: true, match: ["infrastructure-design/"], suffix: true },
+        { name: "Code Generation (resumos)", lk: "stCodeGen", stateKeys: ["code generation"], match: ["/code/"], suffix: true },
+        { name: "Build & Test", stateKeys: ["build and test", "build & test"], match: ["construction/build-and-test/"] },
+      ] },
+  ];
+  // Operations is a v1 placeholder (not implemented), so it is NOT a fixed phase.
+  // It is appended only when the project actually produced artifacts under operations/.
+  const OPERATIONS_PHASE = { key: "operations", name: "Operations", cssClass: "operations", icon: "🟡", blurbKey: "blurbOperations",
+    stages: [ { name: "Operations", match: ["operations/"] } ] };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+  // ========== i18n (pt / en / es) ==========
+  const I18N = {
+    "pt": {
+      "pageTitle": "AI-DLC v1 — Dashboard de Acompanhamento",
+      "h1": "Dashboard de Acompanhamento — AI-DLC v1",
+      "sub": "Leitura 100% local da pasta <code>aidlc-docs/</code>. Nenhum arquivo sai da sua máquina.",
+      "reload": "↻ Recarregar",
+      "pick": "Escolher pasta",
+      "switchFolder": "Trocar pasta",
+      "emptyTitle": "Selecione a pasta do projeto AI-DLC",
+      "emptyDesc": "Aponte para a pasta que contém <code>aidlc-docs/</code> (ou a própria <code>aidlc-docs/</code>). O dashboard lê os <code>.md</code> gerados pelo workflow e monta o progresso Inception → Construction → Operations.",
+      "pickEllipsis": "Escolher pasta…",
+      "pickInput": "Selecionar via input",
+      "hint": "<strong>Como funciona:</strong> tudo roda no navegador, 100% local. Lê <code>aidlc-state.md</code>, os <code>plans/*.md</code> (checkboxes <code>[ ]</code>/<code>[x]</code> e tags <code>[Answer]:</code>), requisitos, user stories, design e build-and-test. A aba <strong>Tokens</strong> lê os transcripts do seu agente (Kiro = créditos por turno; Claude Code = tokens + custo USD), em uma pasta selecionada à parte. Em navegadores sem seletor de diretório, use \"Selecionar via input\".",
+      "tabOverview": "Visão geral",
+      "tabPhases": "Fases & estágios",
+      "tabQuestions": "Perguntas",
+      "tabFiles": "Arquivos",
+    "tabProcess": "Processo",
+      "foot": "AI-DLC v1 Progress Dashboard · leitura local · formato <a href=\"https://github.com/awslabs/aidlc-workflows/tree/v1.0.1\" target=\"_blank\" rel=\"noopener noreferrer\">awslabs/aidlc-workflows@v1.0.1</a>",
+      "blurbInception": "O QUE construir e POR QUÊ",
+      "blurbConstruction": "COMO construir",
+      "blurbOperations": "Deploy e monitoramento",
+      "stPlans": "Plans (por unidade)",
+      "stCodeGen": "Code Generation (resumos)",
+      "questionFallback": "(pergunta)",
+      "projectFallback": "projeto",
+      "metaNoState": "Sem aidlc-state.md — progresso inferido pelos artefatos.",
+      "metaType": "Tipo: ",
+      "metaCurrent": "Estágio atual: ",
+      "metaExec": "A executar: ",
+      "metaFound": "aidlc-state.md encontrado.",
+      "alertNoMd": "Nenhum arquivo .md encontrado. Selecione a pasta que contém aidlc-docs/.",
+      "outsideWindows": "(fora das janelas do audit)",
+      "status_done": "Concluído",
+      "status_progress": "Em andamento",
+      "status_pending": "Pendente",
+      "status_skipped": "Não usado",
+      "status_analysis": "Em análise · Workflow Planning",
+      "filesRead": "{n} arquivos .md lidos",
+      "activeStages": "{n} estágios ativos",
+      "progressLegend": "Progresso = checkboxes concluídos + artefatos presentes",
+      "indicators": "Indicadores",
+      "overall": "Progresso geral",
+      "weightedPhases": "fases ponderadas",
+      "stagesDone": "Estágios concluídos",
+      "ofActive": "de ativos",
+      "tasksCb": "Tarefas (checkboxes)",
+      "inPlans": "em planos/tarefas",
+      "noneMarked": "nenhuma marcada",
+      "pendingQ": "Perguntas pendentes",
+      "qClosed": "sem resposta no arquivo; etapa já aprovada",
+      "qClosedCount": "{c} sem resposta no arquivo (etapa aprovada)",
+      "awaitAnswer": "aguardam [Answer]:",
+      "allAnswered": "tudo respondido",
+      "phasesTitle": "Fases",
+      "nTasks": "{done}/{total} tarefas",
+      "nArtifacts": "{n} artefato(s)",
+      "notGenerated": "não gerado",
+      "waiting": "aguardando",
+      "optionalNotRun": "Estágio opcional — não executado neste projeto.",
+      "notYetGenerated": "Ainda não gerado pelo workflow.",
+      "questionsTitle": "Perguntas do workflow",
+      "noAnswerTags": "Nenhuma tag <code>[Answer]:</code> encontrada. As perguntas aparecem aqui conforme o AI-DLC as gera nos planos e no requirement-verification-questions.md.",
+      "qCounts": "{p} pendente(s) · {a} respondida(s)",
+      "respPrefix": "resp:",
+      "selectFile": "Selecione um arquivo à esquerda para visualizar (Markdown renderizado).",
+      "tkNote": "O consumo de tokens/créditos NÃO fica em <code>aidlc-docs/</code> — ele vem dos <strong>transcripts do seu agente</strong>. Selecione a pasta de sessões do harness:<ul style=\"margin:6px 0 0 18px\"><li><strong>Kiro</strong>: <code>~/.kiro/sessions/</code> — mostra créditos por turno e % de contexto</li><li><strong>Claude Code</strong>: <code>~/.claude/projects/&lt;seu-projeto&gt;/</code> — mostra tokens e custo USD estimado</li></ul>",
+      "tkPick": "Selecionar pasta de transcripts…",
+      "tkNoPicker": "Seu navegador não suporta seleção de diretório (precisa de Chrome/Edge/Opera).",
+      "estCost": "Custo estimado",
+      "refPrices": "preços de referência",
+      "bySession": "Por sessão",
+      "session": "Sessão",
+      "byModel": "Por modelo",
+      "model": "Modelo",
+      "kiroCreditsTitle": "Kiro — créditos",
+      "totalCredits": "Créditos totais",
+      "turns": "Turnos",
+      "sessions": "Sessões",
+      "peakCtx": "Pico de contexto",
+      "creditsCol": "Créditos",
+      "tkNone": "Nenhum transcript reconhecido nessa pasta. Aponte para <code>~/.kiro/sessions/</code> ou <code>~/.claude/projects/&lt;projeto&gt;/</code>.",
+      "tkReload": "↻ Recarregar transcripts",
+      "byStage": "Por stage",
+      "viaAudit": "via timestamps do audit.md",
+      "cost": "Custo",
+      "costNoAudit": "Sem <code>audit.md</code> (ou sem timestamps) — não é possível atribuir custo por stage. O total, por sessão e por modelo acima continuam válidos.",
+      "costNoEvents": "Nenhum evento caiu dentro das janelas do audit (timestamps dos transcripts fora do intervalo registrado).",
+      "credNoAudit": "Sem <code>audit.md</code> (ou sem timestamps) — não é possível atribuir créditos por stage. O total e o por-sessão acima continuam válidos.",
+      "credNoEvents": "Nenhum turno caiu dentro das janelas do audit (timestamps dos turnos fora do intervalo registrado).",
+      "alertNoPicker": "Seu navegador não suporta seleção de diretório. Use Chrome, Edge ou Opera.",
+      "errRead": "Erro ao ler: ",
+      "unknownModel": "desconhecido",
+      "autoDenied": "permissão negada — reative pelo botão",
+      "autoUpdated": "atualizado {time}",
+      "autoChecked": "verificado {time} · sem mudanças",
+      "autoErr": "erro ao reler: ",
+      "autoWatching": "monitorando a cada {s}s…",
+      "autoPaused": "pausado",
+      "autoTitle": "Relê a pasta automaticamente e atualiza quando algum .md mudar",
+      "autoTitlePick": "Ligado por padrão — escolha a pasta pelo botão 'Escolher pasta' (não pelo input) para o auto-refresh começar a monitorar",
+      "autoTitleUnsupported": "Seu navegador não suporta releitura automática (use Chrome/Edge/Opera e o botão 'Escolher pasta')"
+    },
+    "en": {
+      "pageTitle": "AI-DLC v1 — Progress Dashboard",
+      "h1": "Progress Dashboard — AI-DLC v1",
+      "sub": "Reads the <code>aidlc-docs/</code> folder 100% locally. No file leaves your machine.",
+      "reload": "↻ Reload",
+      "pick": "Choose folder",
+      "switchFolder": "Change folder",
+      "emptyTitle": "Select the AI-DLC project folder",
+      "emptyDesc": "Point to the folder that contains <code>aidlc-docs/</code> (or <code>aidlc-docs/</code> itself). The dashboard reads the <code>.md</code> files the workflow generates and builds the Inception → Construction → Operations progress.",
+      "pickEllipsis": "Choose folder…",
+      "pickInput": "Select with file input",
+      "hint": "<strong>How it works:</strong> everything runs in the browser, 100% locally. It reads <code>aidlc-state.md</code>, the <code>plans/*.md</code> files (checkboxes <code>[ ]</code>/<code>[x]</code> and <code>[Answer]:</code> tags), requirements, user stories, design and build-and-test. The <strong>Tokens</strong> tab reads your agent's transcripts (Kiro = credits per turn; Claude Code = tokens + USD cost) from a folder you select separately. In browsers without a directory picker, use \"Select with file input\".",
+      "tabOverview": "Overview",
+      "tabPhases": "Phases & stages",
+      "tabQuestions": "Questions",
+      "tabFiles": "Files",
+    "tabProcess": "Process",
+      "foot": "AI-DLC v1 Progress Dashboard · local read-only · format <a href=\"https://github.com/awslabs/aidlc-workflows/tree/v1.0.1\" target=\"_blank\" rel=\"noopener noreferrer\">awslabs/aidlc-workflows@v1.0.1</a>",
+      "blurbInception": "WHAT to build and WHY",
+      "blurbConstruction": "HOW to build it",
+      "blurbOperations": "Deployment and monitoring",
+      "stPlans": "Plans (per unit)",
+      "stCodeGen": "Code Generation (summaries)",
+      "questionFallback": "(question)",
+      "projectFallback": "project",
+      "metaNoState": "No aidlc-state.md — progress inferred from the artifacts.",
+      "metaType": "Type: ",
+      "metaCurrent": "Current stage: ",
+      "metaExec": "To execute: ",
+      "metaFound": "aidlc-state.md found.",
+      "alertNoMd": "No .md file found. Select the folder that contains aidlc-docs/.",
+      "outsideWindows": "(outside the audit windows)",
+      "status_done": "Done",
+      "status_progress": "In progress",
+      "status_pending": "Pending",
+      "status_skipped": "Not used",
+      "status_analysis": "Under analysis · Workflow Planning",
+      "filesRead": "{n} .md files read",
+      "activeStages": "{n} active stages",
+      "progressLegend": "Progress = completed checkboxes + artifacts present",
+      "indicators": "Indicators",
+      "overall": "Overall progress",
+      "weightedPhases": "weighted by phase",
+      "stagesDone": "Stages completed",
+      "ofActive": "of active",
+      "tasksCb": "Tasks (checkboxes)",
+      "inPlans": "in plans/tasks",
+      "noneMarked": "none checked",
+      "pendingQ": "Pending questions",
+      "qClosed": "no answer in the file; stage already approved",
+      "qClosedCount": "{c} without an answer in the file (stage approved)",
+      "awaitAnswer": "awaiting [Answer]:",
+      "allAnswered": "all answered",
+      "phasesTitle": "Phases",
+      "nTasks": "{done}/{total} tasks",
+      "nArtifacts": "{n} artifact(s)",
+      "notGenerated": "not generated",
+      "waiting": "waiting",
+      "optionalNotRun": "Optional stage — not run in this project.",
+      "notYetGenerated": "Not generated by the workflow yet.",
+      "questionsTitle": "Workflow questions",
+      "noAnswerTags": "No <code>[Answer]:</code> tag found. Questions appear here as AI-DLC writes them in the plans and in requirement-verification-questions.md.",
+      "qCounts": "{p} pending · {a} answered",
+      "respPrefix": "answer:",
+      "selectFile": "Select a file on the left to view it (rendered Markdown).",
+      "tkNote": "Token and credit usage is NOT stored in <code>aidlc-docs/</code> — it comes from <strong>your agent's transcripts</strong>. Select the harness sessions folder:<ul style=\"margin:6px 0 0 18px\"><li><strong>Kiro</strong>: <code>~/.kiro/sessions/</code> — shows credits per turn and context %</li><li><strong>Claude Code</strong>: <code>~/.claude/projects/&lt;your-project&gt;/</code> — shows tokens and estimated USD cost</li></ul>",
+      "tkPick": "Select transcripts folder…",
+      "tkNoPicker": "Your browser does not support directory selection (requires Chrome, Edge or Opera).",
+      "estCost": "Estimated cost",
+      "refPrices": "reference prices",
+      "bySession": "By session",
+      "session": "Session",
+      "byModel": "By model",
+      "model": "Model",
+      "kiroCreditsTitle": "Kiro — credits",
+      "totalCredits": "Total credits",
+      "turns": "Turns",
+      "sessions": "Sessions",
+      "peakCtx": "Peak context",
+      "creditsCol": "Credits",
+      "tkNone": "No transcript recognized in this folder. Point to <code>~/.kiro/sessions/</code> or <code>~/.claude/projects/&lt;project&gt;/</code>.",
+      "tkReload": "↻ Reload transcripts",
+      "byStage": "By stage",
+      "viaAudit": "via audit.md timestamps",
+      "cost": "Cost",
+      "costNoAudit": "No <code>audit.md</code> (or no timestamps) — cost cannot be attributed per stage. The totals by session and by model above are still valid.",
+      "costNoEvents": "No event fell inside the audit windows (transcript timestamps are outside the recorded range).",
+      "credNoAudit": "No <code>audit.md</code> (or no timestamps) — credits cannot be attributed per stage. The total and per-session figures above are still valid.",
+      "credNoEvents": "No turn fell inside the audit windows (turn timestamps are outside the recorded range).",
+      "alertNoPicker": "Your browser does not support directory selection. Use Chrome, Edge or Opera.",
+      "errRead": "Read error: ",
+      "unknownModel": "unknown",
+      "autoDenied": "permission denied — re-enable with the button",
+      "autoUpdated": "updated {time}",
+      "autoChecked": "checked {time} · no changes",
+      "autoErr": "reload error: ",
+      "autoWatching": "watching every {s}s…",
+      "autoPaused": "paused",
+      "autoTitle": "Re-reads the folder automatically and updates when any .md file changes",
+      "autoTitlePick": "On by default — choose the folder with the 'Choose folder' button (not the file input) so auto-refresh can start watching",
+      "autoTitleUnsupported": "Your browser does not support automatic re-reading (use Chrome, Edge or Opera and the 'Choose folder' button)"
+    },
+    "es": {
+      "pageTitle": "AI-DLC v1 — Panel de Seguimiento",
+      "h1": "Panel de Seguimiento — AI-DLC v1",
+      "sub": "Lectura 100% local de la carpeta <code>aidlc-docs/</code>. Ningún archivo sale de tu máquina.",
+      "reload": "↻ Recargar",
+      "pick": "Elegir carpeta",
+      "switchFolder": "Cambiar carpeta",
+      "emptyTitle": "Selecciona la carpeta del proyecto AI-DLC",
+      "emptyDesc": "Apunta a la carpeta que contiene <code>aidlc-docs/</code> (o a la propia <code>aidlc-docs/</code>). El panel lee los <code>.md</code> que genera el workflow y arma el progreso Inception → Construction → Operations.",
+      "pickEllipsis": "Elegir carpeta…",
+      "pickInput": "Seleccionar con input",
+      "hint": "<strong>Cómo funciona:</strong> todo se ejecuta en el navegador, 100% local. Lee <code>aidlc-state.md</code>, los <code>plans/*.md</code> (checkboxes <code>[ ]</code>/<code>[x]</code> y etiquetas <code>[Answer]:</code>), requisitos, user stories, diseño y build-and-test. La pestaña <strong>Tokens</strong> lee los transcripts de tu agente (Kiro = créditos por turno; Claude Code = tokens + costo en USD) desde una carpeta que seleccionas aparte. En navegadores sin selector de directorios, usa \"Seleccionar con input\".",
+      "tabOverview": "Resumen",
+      "tabPhases": "Fases y etapas",
+      "tabQuestions": "Preguntas",
+      "tabFiles": "Archivos",
+    "tabProcess": "Proceso",
+      "foot": "AI-DLC v1 Progress Dashboard · lectura local · formato <a href=\"https://github.com/awslabs/aidlc-workflows/tree/v1.0.1\" target=\"_blank\" rel=\"noopener noreferrer\">awslabs/aidlc-workflows@v1.0.1</a>",
+      "blurbInception": "QUÉ construir y POR QUÉ",
+      "blurbConstruction": "CÓMO construir",
+      "blurbOperations": "Despliegue y monitoreo",
+      "stPlans": "Plans (por unidad)",
+      "stCodeGen": "Code Generation (resúmenes)",
+      "questionFallback": "(pregunta)",
+      "projectFallback": "proyecto",
+      "metaNoState": "Sin aidlc-state.md — progreso inferido a partir de los artefactos.",
+      "metaType": "Tipo: ",
+      "metaCurrent": "Etapa actual: ",
+      "metaExec": "A ejecutar: ",
+      "metaFound": "aidlc-state.md encontrado.",
+      "alertNoMd": "No se encontró ningún archivo .md. Selecciona la carpeta que contiene aidlc-docs/.",
+      "outsideWindows": "(fuera de las ventanas del audit)",
+      "status_done": "Completado",
+      "status_progress": "En curso",
+      "status_pending": "Pendiente",
+      "status_skipped": "No usado",
+      "status_analysis": "En análisis · Workflow Planning",
+      "filesRead": "{n} archivos .md leídos",
+      "activeStages": "{n} etapas activas",
+      "progressLegend": "Progreso = checkboxes completados + artefactos presentes",
+      "indicators": "Indicadores",
+      "overall": "Progreso general",
+      "weightedPhases": "ponderado por fase",
+      "stagesDone": "Etapas completadas",
+      "ofActive": "de las activas",
+      "tasksCb": "Tareas (checkboxes)",
+      "inPlans": "en planes/tareas",
+      "noneMarked": "ninguna marcada",
+      "pendingQ": "Preguntas pendientes",
+      "qClosed": "sin respuesta en el archivo; etapa ya aprobada",
+      "qClosedCount": "{c} sin respuesta en el archivo (etapa aprobada)",
+      "awaitAnswer": "esperan [Answer]:",
+      "allAnswered": "todo respondido",
+      "phasesTitle": "Fases",
+      "nTasks": "{done}/{total} tareas",
+      "nArtifacts": "{n} artefacto(s)",
+      "notGenerated": "no generado",
+      "waiting": "en espera",
+      "optionalNotRun": "Etapa opcional — no ejecutada en este proyecto.",
+      "notYetGenerated": "El workflow aún no lo generó.",
+      "questionsTitle": "Preguntas del workflow",
+      "noAnswerTags": "No se encontró ninguna etiqueta <code>[Answer]:</code>. Las preguntas aparecen aquí a medida que AI-DLC las escribe en los planes y en requirement-verification-questions.md.",
+      "qCounts": "{p} pendiente(s) · {a} respondida(s)",
+      "respPrefix": "resp.:",
+      "selectFile": "Selecciona un archivo a la izquierda para verlo (Markdown renderizado).",
+      "tkNote": "El consumo de tokens/créditos NO está en <code>aidlc-docs/</code> — viene de los <strong>transcripts de tu agente</strong>. Selecciona la carpeta de sesiones del harness:<ul style=\"margin:6px 0 0 18px\"><li><strong>Kiro</strong>: <code>~/.kiro/sessions/</code> — muestra créditos por turno y % de contexto</li><li><strong>Claude Code</strong>: <code>~/.claude/projects/&lt;tu-proyecto&gt;/</code> — muestra tokens y costo estimado en USD</li></ul>",
+      "tkPick": "Seleccionar carpeta de transcripts…",
+      "tkNoPicker": "Tu navegador no admite la selección de directorios (requiere Chrome, Edge u Opera).",
+      "estCost": "Costo estimado",
+      "refPrices": "precios de referencia",
+      "bySession": "Por sesión",
+      "session": "Sesión",
+      "byModel": "Por modelo",
+      "model": "Modelo",
+      "kiroCreditsTitle": "Kiro — créditos",
+      "totalCredits": "Créditos totales",
+      "turns": "Turnos",
+      "sessions": "Sesiones",
+      "peakCtx": "Pico de contexto",
+      "creditsCol": "Créditos",
+      "tkNone": "No se reconoció ningún transcript en esta carpeta. Apunta a <code>~/.kiro/sessions/</code> o <code>~/.claude/projects/&lt;proyecto&gt;/</code>.",
+      "tkReload": "↻ Recargar transcripts",
+      "byStage": "Por etapa",
+      "viaAudit": "vía timestamps de audit.md",
+      "cost": "Costo",
+      "costNoAudit": "Sin <code>audit.md</code> (o sin timestamps) — no es posible atribuir el costo por etapa. Los totales por sesión y por modelo de arriba siguen siendo válidos.",
+      "costNoEvents": "Ningún evento cayó dentro de las ventanas del audit (los timestamps de los transcripts están fuera del rango registrado).",
+      "credNoAudit": "Sin <code>audit.md</code> (o sin timestamps) — no es posible atribuir créditos por etapa. El total y los valores por sesión de arriba siguen siendo válidos.",
+      "credNoEvents": "Ningún turno cayó dentro de las ventanas del audit (los timestamps de los turnos están fuera del rango registrado).",
+      "alertNoPicker": "Tu navegador no admite la selección de directorios. Usa Chrome, Edge u Opera.",
+      "errRead": "Error al leer: ",
+      "unknownModel": "desconocido",
+      "autoDenied": "permiso denegado — reactívalo con el botón",
+      "autoUpdated": "actualizado {time}",
+      "autoChecked": "verificado {time} · sin cambios",
+      "autoErr": "error al releer: ",
+      "autoWatching": "monitoreando cada {s}s…",
+      "autoPaused": "en pausa",
+      "autoTitle": "Relee la carpeta automáticamente y actualiza cuando cambia algún .md",
+      "autoTitlePick": "Activado por defecto — elige la carpeta con el botón 'Elegir carpeta' (no con el input) para que el auto-refresh empiece a monitorear",
+      "autoTitleUnsupported": "Tu navegador no admite la relectura automática (usa Chrome, Edge u Opera y el botón 'Elegir carpeta')"
+    }
+  };
+  const LANG_KEY = "aidlc-v1-lang";
+  function detectLang() {
+    try { const saved = localStorage.getItem(LANG_KEY); if (saved && I18N[saved]) return saved; } catch (e) {}
+    const nav = (navigator.language || "en").slice(0, 2).toLowerCase();
+    return I18N[nav] ? nav : "en";
+  }
+  let LANG = detectLang();
+  const t = (k, vars) => {
+    let s = (I18N[LANG] && I18N[LANG][k] != null) ? I18N[LANG][k] : (I18N.en[k] != null ? I18N.en[k] : k);
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? vars[n] : m));
+    return s;
+  };
+  let lastRaw = null, lastRoot = "";
+  // Static markup: data-i18n -> text, data-i18n-html -> trusted dictionary HTML (never file content).
+  function applyStatic() {
+    document.documentElement.lang = LANG === "pt" ? "pt-BR" : LANG;
+    document.title = t("pageTitle");
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+    const top = $("pickBtnTop"); if (top) top.textContent = lastRaw ? t("switchFolder") : t("pick");
+    if (!lastRaw) { const w = $("autoWrap"); if (w) w.title = t("autoTitle"); }
+    document.querySelectorAll("#langSel [data-lang]").forEach(b => {
+      const on = b.dataset.lang === LANG; b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function setLang(l) {
+    if (!I18N[l]) return;
+    LANG = l;
+    try { localStorage.setItem(LANG_KEY, l); } catch (e) {}
+    applyStatic();
+    if (lastRaw) finalize(lastRaw, lastRoot);   // recompute derived labels in the new language
+  }
+
+  let FILES = [];      // { rel, name, text }
+  let STATE = null;    // computed snapshot
+  let lastDirHandle = null;   // FS Access API dir handle (for reload + auto-refresh)
+  let autoTimer = null;       // setInterval id for polling
+  let lastSig = "";           // signature of the last scan (path|size|mtime per .md)
+  let polling = false;        // guard against overlapping polls
+  // Inside the Kiro / VS Code extension there is no directory picker: the extension
+  // reads aidlc-docs/ and the agent transcripts and posts them to this page.
+  const host = typeof acquireVsCodeApi === "function" ? acquireVsCodeApi() : null;
+  if (host) document.body.classList.add("ide-host");
+  const AUTO_INTERVAL_MS = 5000;
+
+  // ========== Parsing ==========
+  const CB_RE = /^[\s>*-]*\[([ xX])\]/;
+  const ANSWER_RE = /^[\s>*-]*\[Answer\]\s*:\s*(.*)$/i;
+  // "generated, awaiting approval" on a checked stage: the work exists but the gate is still open
+  const AWAIT_RE = /aguardando (a )?aprova|awaiting (your |user )?approval|pending approval|waiting for approval|esperando (la )?aprobaci|pendiente de aprobaci/i;
+
+  function parseChecklist(text) {
+    let done = 0, total = 0;
+    text.split(/\r?\n/).forEach(line => { const m = line.match(CB_RE); if (m) { total++; if (m[1].toLowerCase() === "x") done++; } });
+    return { done, total };
+  }
+  function parseQuestions(text) {
+    const lines = text.split(/\r?\n/), items = [];
+    const isOption = (t) => /^[A-Za-z]\)|^\s*[-*]\s*[A-Za-z]\)/.test(t) || /\[Answer\]/i.test(t);
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(ANSWER_RE); if (!m) continue;
+      const ans = m[1].trim(); let q = "", qQ = "";
+      for (let j = i - 1; j >= 0 && j > i - 15; j--) {
+        const t = lines[j].replace(/^[#>\s]+/, "").replace(/^\*+|\*+$/g, "").trim();
+        if (!t || isOption(t)) continue;
+        if (!q) q = t;
+        if (/\?\s*$/.test(t)) { qQ = t; break; }
+      }
+      items.push({ q: (qQ || q || t("questionFallback")).slice(0, 200), answer: ans, answered: ans.length > 0 });
+    }
+    return items;
+  }
+
+  // ========== Ingestion ==========
+  async function handleDirectoryHandle(dirHandle) {
+    lastDirHandle = dirHandle;
+    const out = []; await walkHandle(dirHandle, "", out); finalize(out, dirHandle.name);
+  }
+  async function walkHandle(dir, prefix, out) {
+    for await (const [name, handle] of dir.entries()) {
+      const rel = prefix ? prefix + "/" + name : name;
+      if (handle.kind === "directory") await walkHandle(handle, rel, out);
+      else if (name.toLowerCase().endsWith(".md")) {
+        try { const f = await handle.getFile(); out.push({ path: rel, name, text: await f.text(), size: f.size, mtime: f.lastModified }); } catch (e) {}
+      }
+    }
+  }
+  function handleInputFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith(".md"));
+    const rootName = (fileList[0] && fileList[0].webkitRelativePath || "").split("/")[0] || t("projectFallback");
+    if (!files.length) { finalize([], rootName); return; }
+    let done = 0; const out = [];
+    files.forEach(f => {
+      const r = new FileReader();
+      r.onload = () => { out.push({ path: f.webkitRelativePath || f.name, name: f.name, text: String(r.result || "") }); if (++done === files.length) finalize(out, rootName); };
+      r.onerror = () => { if (++done === files.length) finalize(out, rootName); };
+      r.readAsText(f);
+    });
+  }
+  function normalize(out) {
+    return out.map(f => {
+      const parts = f.path.split("/");
+      const idx = parts.map(p => p.toLowerCase()).lastIndexOf("aidlc-docs");
+      const rel = idx >= 0 ? parts.slice(idx + 1).join("/") : f.path;
+      return { ...f, rel, hasRoot: idx >= 0 };
+    });
+  }
+
+  // ========== Compute ==========
+  function fileMatchesStage(file, stage) {
+    return stage.match.some(pat => {
+      const r = file.rel.toLowerCase(), p = pat.toLowerCase();
+      if (stage.suffix) return r.includes(p);
+      if (p.endsWith("/")) return r.startsWith(p) || r.includes("/" + p);
+      return r === p;
+    });
+  }
+  function pctStatus(done, total) { if (!total) return "pending"; if (done >= total) return "done"; if (done > 0) return "progress"; return "pending"; }
+
+  // Source of truth for stage status is aidlc-state.md (live tracker), NOT execution-plan.md
+  // (a plan is written once and not re-checked). Returns { "<keyword>": "done|skipped|pending" }.
+  function parseStageStatus(stateFile) {
+    const map = {};
+    if (!stateFile) return map;
+    stateFile.text.split(/\r?\n/).forEach(line => {
+      const m = line.match(/^[\s>*-]*\[([ xX])\]\s*(.+)$/); if (!m) return;
+      const checked = m[1].toLowerCase() === "x";
+      const label = m[2];
+      const skipped = /\b(skip|skipped|pular|pulado|placeholder)\b/i.test(label);
+      const name = label.replace(/[-–—].*$/, "").replace(/[*`]/g, "").trim().toLowerCase();
+      map[name] = skipped ? "skipped" : (checked ? (AWAIT_RE.test(label) ? "awaiting" : "done") : "pending");
+    });
+    return map;
+  }
+  // Exact stage names from the state file ("- [x] Requirements Analysis - …"); a fuzzy match
+  // would let "NFR Requirements" pick up "Requirements Analysis" and show Construction progress.
+  function stageStatusByKeys(keys, statusMap) {
+    const names = Object.keys(statusMap);
+    for (const k of keys) { const hit = names.find(n => n === k || n.startsWith(k + " ") || n.startsWith(k + "(")); if (hit) return statusMap[hit]; }
+    return null;
+  }
+  // Match a MODEL stage name to a state entry by keyword overlap.
+  function stageStatusFor(stageName, statusMap) {
+    const keys = Object.keys(statusMap);
+    const norm = (s) => s.toLowerCase().replace(/\(.*?\)/g, "").trim();
+    const target = norm(stageName);
+    // direct containment either way, on the leading words
+    const head = target.split(/[\s&]+/).slice(0, 2).join(" ");
+    for (const k of keys) { if (k === target || k.startsWith(head) || target.startsWith(k)) return statusMap[k]; }
+    // token overlap fallback
+    const tks = target.split(/[\s&]+/).filter(w => w.length > 3);
+    for (const k of keys) { if (tks.some(t => k.includes(t))) return statusMap[k]; }
+    return null;
+  }
+
+  function computePhase(ph, files, statusMap, planningOpen) {
+    const stages = ph.stages.map(st => {
+      const matched = files.filter(f => fileMatchesStage(f, st));
+      let done = 0, total = 0;
+      matched.forEach(f => {
+        // Don't count execution-plan.md checkboxes as task progress — it's the stage
+        // INDEX (stale by design), authoritative status comes from aidlc-state.md.
+        if (/execution-plan\.md$/i.test(f.rel)) return;
+        // Checkboxes in user-stories/ are acceptance criteria to be met in Construction, not tasks of this stage.
+        if (/(^|\/)user-stories\//i.test(f.rel)) return;
+        const c = parseChecklist(f.text); done += c.done; total += c.total;
+      });
+      const present = matched.length > 0;
+      const stateStatus = (statusMap && (ph.key !== "operations")) ? (st.stateKeys ? stageStatusByKeys(st.stateKeys, statusMap) : stageStatusFor(st.name, statusMap)) : null;
+      let pct, status;
+      if (stateStatus === "skipped") { status = "skipped"; pct = 0; }
+      else if (stateStatus === "done") { status = "done"; pct = 100; }
+      else if (stateStatus === "awaiting") { status = "progress"; pct = 90; }
+      else if (ph.key === "operations") { status = present ? (total ? pctStatus(done, total) : "progress") : "pending"; pct = total ? Math.round(done/total*100) : 0; }
+      // Before Workflow Planning a conditional stage is not skipped, it is not decided yet
+      else if (stateStatus === "pending" && !present) { status = st.optional ? (planningOpen ? "analysis" : "skipped") : "pending"; pct = 0; }
+      else if (!present) { status = st.optional ? (planningOpen ? "analysis" : "skipped") : "pending"; pct = 0; }
+      else if (total > 0) { pct = Math.round(done/total*100); status = pctStatus(done, total); }
+      else { pct = 100; status = "done"; }
+      return { name: st.name, lk: st.lk, optional: !!st.optional, files: matched, done, total, pct, status, present, stateStatus };
+    });
+    const active = stages.filter(s => s.status !== "skipped" && s.status !== "analysis");
+    const phPct = active.length ? Math.round(active.reduce((a, s) => a + s.pct, 0) / active.length) : 0;
+    const anyProgress = stages.some(s => s.status === "progress");
+    const allDone = active.length && active.every(s => s.status === "done");
+    const phStatus = allDone ? "done" : (anyProgress || stages.some(s => s.status === "done")) ? "active" : "pending";
+    return { ...ph, stages, pct: phPct, status: phStatus };
+  }
+
+  function deriveProjectName(stateFile, fallback) {
+    if (stateFile) {
+      const pj = stateFile.text.match(/^[\s>*-]*\**\s*project(?:\s*name)?\s*\**\s*:\s*\**\s*(.+)$/im);
+      if (pj) { const name = pj[1].replace(/[*`]/g, "").trim(); if (name) return name.slice(0, 120); }
+      const ws = stateFile.text.match(/workspace\s*root\**\s*[:\-]\s*(.+)/i);
+      if (ws) { const base = ws[1].trim().replace(/[#*`]/g, "").replace(/\/+$/, "").split("/").pop(); if (base) return base.slice(0, 80); }
+    }
+    const unit = (FILES.find(f => /^construction\/([^/]+)\/(code|functional-design|nfr|infrastructure)/i.test(f.rel)) || {}).rel;
+    if (unit) { const u = unit.split("/")[1]; if (u && u !== "plans" && u !== "build-and-test") return u; }
+    return (fallback || t("projectFallback")).replace(/\/+$/, "").split("/").pop();
+  }
+  function deriveStateMeta(stateFile) {
+    if (!stateFile) return t("metaNoState");
+    const bits = [], clean = (s) => s.trim().replace(/[#*`]/g, "").slice(0, 70);
+    const type = stateFile.text.match(/(greenfield|brownfield)/i);
+    if (type) bits.push(t("metaType") + type[1][0].toUpperCase() + type[1].slice(1).toLowerCase());
+    const cur = stateFile.text.match(/current\s*stage\**\s*[:\-]\s*(.+)/i);
+    if (cur) bits.push(t("metaCurrent") + clean(cur[1]));
+    const exec = stateFile.text.match(/stages?\s*to\s*execute\**\s*[:\-]\s*(.+)/i);
+    if (exec) bits.push(t("metaExec") + clean(exec[1]));
+    const cb = parseChecklist(stateFile.text);
+    if (cb.total) bits.push(`State checklist: ${cb.done}/${cb.total}`);
+    return bits.join("  ·  ") || t("metaFound");
+  }
+
+  function finalize(rawOut, rootName) {
+    lastRaw = rawOut; lastRoot = rootName;
+    const out = normalize(rawOut); FILES = out;
+    if (!out.length) {
+      $("emptyState").classList.remove("hidden"); $("dashboard").classList.add("hidden");
+      lastRaw = null; if (!host) alert(t("alertNoMd"));
+      return;
+    }
+    const stateFile = out.find(f => /(^|\/)aidlc-state\.md$/i.test(f.rel));
+    const projName = deriveProjectName(stateFile, rootName);
+    const stateMeta = deriveStateMeta(stateFile);
+    const stageStatus = parseStageStatus(stateFile);
+    // Workflow Planning not done and no execution plan yet: conditional stages are still open
+    const planningOpen = !!stateFile && stageStatusByKeys(["workflow planning"], stageStatus) !== "done" && !out.some(f => /(^|\/)execution-plan\.md$/i.test(f.rel));
+    const phases = MODEL.map(ph => computePhase(ph, out, stageStatus, planningOpen));
+    // Append Operations only if the project actually produced artifacts under operations/
+    const hasOps = out.some(f => /^operations\//i.test(f.rel) && f.text.trim().length > 0);
+    if (hasOps) phases.push(computePhase(OPERATIONS_PHASE, out, stageStatus, planningOpen));
+    const qFiles = out.filter(f => /plan\.md$|-questions(-\d+)?\.md$|\/plans\//i.test(f.rel));
+    let qItems = [];
+    qFiles.forEach(f => parseQuestions(f.text).forEach(it => qItems.push({ ...it, src: f.rel })));
+    // An empty [Answer]: in a file whose stage the state already marks done was answered some other
+    // way (in chat, recorded in audit.md): show it as "no answer in the file", not as pending.
+    const qStageKey = (rel) => /requirements\//i.test(rel) ? "requirements analysis"
+      : /(story-generation-plan|user-stories)/i.test(rel) ? "user stories"
+      : /execution-plan|workflow-planning/i.test(rel) ? "workflow planning"
+      : /application-design/i.test(rel) ? "application design"
+      : /units-generation|unit-of-work/i.test(rel) ? "units generation"
+      : ((rel.match(/(functional-design|nfr-requirements|nfr-design|infrastructure-design|code-generation)-plan\.md$/i) || [])[1] || "").replace(/-/g, " ") || null;
+    qItems.forEach(it => {
+      if (it.answered) return;
+      const k = qStageKey(it.src);
+      if (k && stageStatusByKeys([k], stageStatus) === "done") it.closed = true;
+    });
+    const auditFile = out.find(f => /(^|\/)audit\.md$/i.test(f.rel));
+    const auditWindows = auditFile ? parseAuditWindows(auditFile.text) : [];
+    STATE = { projName, stateMeta, phases, qItems, auditWindows, rootLabel: stateFile ? "aidlc-docs/" : rootName + "/", count: out.length };
+    lastSig = computeSig(out);
+    renderAll();
+  }
+
+  // Lightweight signature of a scan: set of path|size|mtime for every .md.
+  // Used by auto-refresh to decide whether anything actually changed before re-rendering.
+  function computeSig(out) {
+    return out.map(f => `${f.path}|${f.size || 0}|${f.mtime || 0}`).sort().join("\n");
+  }
+
+  // Build ordered [startTs, endTs) windows from audit.md, each labeled by phase+stage.
+  // Consecutive entries sharing the same label are merged into one window.
+  function parseAuditWindows(text) {
+    const blocks = text.split(/\n##\s+/).slice(1);
+    const raw = [];
+    for (const b of blocks) {
+      const title = b.split(/\r?\n/)[0].trim();
+      const ts = (b.match(/\*\*Timestamp\*\*\s*:\s*(\S+)/i) || [])[1];
+      const ctx = (b.match(/\*\*Context\*\*\s*:\s*(.+)/i) || [])[1];
+      if (!ts) continue;
+      raw.push({ ts: ts.trim(), label: labelFromContext(ctx, title) });
+    }
+    raw.sort((a, b) => a.ts.localeCompare(b.ts));
+    // merge consecutive same-label, then set each window's end = next window's start
+    const merged = [];
+    for (const r of raw) {
+      const last = merged[merged.length - 1];
+      if (last && last.label === r.label) continue;
+      merged.push({ start: r.ts, label: r.label });
+    }
+    for (let i = 0; i < merged.length; i++) merged[i].end = merged[i + 1] ? merged[i + 1].start : "9999";
+    return merged;
+  }
+  function labelFromContext(ctx, title) {
+    if (!ctx) return (title || "—").split("—")[0].trim();
+    let c = ctx.trim();
+    // "INCEPTION - Requirements Analysis (Step 6 gate)" -> phase + stage, strip parenthetical
+    const m = c.match(/^(INCEPTION|CONSTRUCTION|OPERATIONS)\s*-\s*(.+)$/i);
+    if (m) {
+      const phase = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+      let stage = m[2].replace(/\(.*?\)/g, "").replace(/\b(Part|Parte)\s*\d+\b/gi, "").trim();
+      stage = stage.replace(/\s*(iniciad[ao]|concluíd[ao]|complete)\s*$/i, "").trim();
+      stage = stage.replace(/;.*$/, "").trim();
+      return `${phase} · ${stage || "—"}`;
+    }
+    return c.replace(/\(.*?\)/g, "").trim();
+  }
+  // Assign each event (needs ev.ts) to the window containing it; value via valueFn.
+  function attributeToWindows(events, windows, valueFn) {
+    if (!windows.length || !events.length) return null;
+    const rows = new Map();
+    let total = 0, outside = 0;
+    for (const ev of events) {
+      const v = valueFn(ev); if (!v) continue;
+      total += v;
+      const w = ev.ts ? windows.find(w => ev.ts >= w.start && ev.ts < w.end) : null;
+      if (w) rows.set(w.label, (rows.get(w.label) || 0) + v); else outside += v;
+    }
+    // preserve window order
+    const ordered = [];
+    for (const w of windows) if (rows.has(w.label) && !ordered.find(o => o[0] === w.label)) ordered.push([w.label, rows.get(w.label)]);
+    if (outside > 0) ordered.push([t("outsideWindows"), outside]);
+    return { rows: ordered, total };
+  }
+
+  // ========== Render ==========
+    const PHASE_ICON = { done: "✓", active: "●", pending: "○" };
+  const fileIcon = (name) => /state/i.test(name) ? "🧭" : /audit/i.test(name) ? "📝" : /plan/i.test(name) ? "📋" : /requirement/i.test(name) ? "📐" : /stor|persona/i.test(name) ? "📖" : /design|component|service|nfr|infra/i.test(name) ? "🏗️" : /test|build/i.test(name) ? "🧪" : /summary/i.test(name) ? "📊" : "📄";
+
+  // ========== Process tab: the AI-DLC v1.0.1 workflow and what runs ==========
+  // Stage model derived from awslabs/aidlc-workflows v1.0.1
+  // (aidlc-rules/aws-aidlc-rules/core-workflow.md, MIT-0): 3 phases, 14 stages.
+  // What actually runs is dynamic: Workflow Planning decides EXECUTE / SKIP for the
+  // CONDITIONAL stages, and the user can change that later. The decision for each stage
+  // is read, in order of precedence, from aidlc-state.md (live tracker), then
+  // inception/plans/execution-plan.md (the plan), then the "Stages to Execute / Skip"
+  // summary, then artifacts on disk, then the rule (ALWAYS stages run).
+  const PROC_STAGES = [
+    { id: "workspace-detection", phase: "inception", name: "Workspace Detection", kind: "always", gate: "auto", aliases: ["workspace detection"], outputs: [] },
+    { id: "reverse-engineering", phase: "inception", name: "Reverse Engineering", kind: "conditional", gate: "approval", decidedAt: "workspace-detection", aliases: ["reverse engineering"], outputs: ["inception/reverse-engineering/"] },
+    { id: "requirements-analysis", phase: "inception", name: "Requirements Analysis", kind: "always", gate: "approval", aliases: ["requirements analysis"], outputs: ["inception/requirements/requirements.md"] },
+    { id: "user-stories", phase: "inception", name: "User Stories", kind: "conditional", gate: "approval", decidedAt: "requirements-analysis", aliases: ["user stories"], outputs: ["inception/user-stories/stories.md", "inception/user-stories/personas.md"] },
+    { id: "workflow-planning", phase: "inception", name: "Workflow Planning", kind: "always", gate: "approval", aliases: ["workflow planning"], outputs: ["inception/plans/execution-plan.md"] },
+    { id: "application-design", phase: "inception", name: "Application Design", kind: "conditional", gate: "approval", decidedAt: "workflow-planning", aliases: ["application design"], outputs: ["inception/application-design/components.md", "inception/application-design/component-methods.md", "inception/application-design/services.md", "inception/application-design/component-dependency.md"] },
+    { id: "units-generation", phase: "inception", name: "Units Generation", kind: "conditional", gate: "approval", decidedAt: "workflow-planning", aliases: ["units generation", "unit generation", "units planning"], outputs: ["inception/application-design/unit-of-work.md", "inception/application-design/unit-of-work-dependency.md", "inception/application-design/unit-of-work-story-map.md"] },
+    { id: "functional-design", phase: "construction", name: "Functional Design", kind: "conditional", perUnit: true, unitDir: "functional-design", gate: "approval", decidedAt: "workflow-planning", aliases: ["functional design"], outputs: [] },
+    { id: "nfr-requirements", phase: "construction", name: "NFR Requirements", kind: "conditional", perUnit: true, unitDir: "nfr-requirements", gate: "approval", decidedAt: "workflow-planning", aliases: ["nfr requirements", "nfr assessment"], outputs: [] },
+    { id: "nfr-design", phase: "construction", name: "NFR Design", kind: "conditional", perUnit: true, unitDir: "nfr-design", gate: "approval", decidedAt: "workflow-planning", aliases: ["nfr design"], outputs: [] },
+    { id: "infrastructure-design", phase: "construction", name: "Infrastructure Design", kind: "conditional", perUnit: true, unitDir: "infrastructure-design", gate: "approval", decidedAt: "workflow-planning", aliases: ["infrastructure design"], outputs: [] },
+    { id: "code-generation", phase: "construction", name: "Code Generation", kind: "always", perUnit: true, unitDir: "code", gate: "approval", aliases: ["code generation"], outputs: [] },
+    { id: "build-and-test", phase: "construction", name: "Build and Test", kind: "always", gate: "approval", aliases: ["build and test", "build & test"], outputs: ["construction/build-and-test/"] },
+    { id: "operations", phase: "operations", name: "Operations", kind: "placeholder", gate: "none", aliases: ["operations"], outputs: ["operations/"] },
+  ];
+  const PROC_PHASES = [
+    { key: "inception", icon: "🔵", name: "Inception", blurbKey: "blurbInception" },
+    { key: "construction", icon: "🟢", name: "Construction", blurbKey: "blurbConstruction" },
+    { key: "operations", icon: "🟡", name: "Operations", blurbKey: "blurbOperations" },
+  ];
+
+  // Decision words AI-DLC writes in English, Portuguese and Spanish projects.
+  const PROC_SKIP_RE = /\b(skip|skipped|pular|pulado|pulada|pulou|omitir|omitido|omitida|omitted|saltar|saltado|n\/a)\b/i;
+  const PROC_EXEC_RE = /\b(execute|executed|executing|executar|executado|executada|ejecutar|ejecutado|ejecutada|completed?|conclu[ií]d[oa]|completad[oa]|done|approved|aprovad[oa]|aprobad[oa]|in progress|em andamento|en curso)\b/i;
+  const PROC_PLACEHOLDER_RE = /\bplaceholder\b/i;
+  const PROC_DONE_TEXT_RE = /\b(complete|completed|conclu[ií]d[oa]|completad[oa]|done|finished)\b/i;
+
+  function procNorm(line) {
+    return line.toLowerCase()
+      .replace(/^[\s>*\-+]*\[[ xX]\]\s*/, "")
+      .replace(/^[\s>*\-+]*/, "")
+      .replace(/[*_`]/g, "")
+      .replace(/^[^a-z0-9]*/, "")
+      .replace(/^stage\s*\d+\s*[:.\-]\s*/, "")
+      .replace(/^(inception|construction|operations?)\s*[-–—:]\s*/, "")
+      .trim();
+  }
+  // Find which stage a normalized line starts with (longest alias first).
+  const PROC_ALIASES = PROC_STAGES.flatMap(s => s.aliases.map(a => [a, s.id])).sort((a, b) => b[0].length - a[0].length);
+  function procMatchStart(norm) {
+    for (const [a, id] of PROC_ALIASES) if (norm.startsWith(a)) return { id, rest: norm.slice(a.length) };
+    return null;
+  }
+  function procMatchAnywhere(norm) {
+    for (const [a, id] of PROC_ALIASES) {
+      const i = norm.indexOf(a);
+      if (i < 0) continue;
+      if (a === "requirements analysis" || !/nfr\s$/.test(norm.slice(Math.max(0, i - 4), i))) return { id, rest: norm.slice(i + a.length) };
+    }
+    return null;
+  }
+  function procDecisionOf(text) {
+    if (PROC_PLACEHOLDER_RE.test(text)) return "placeholder";
+    if (PROC_SKIP_RE.test(text)) return "skip";
+    if (PROC_EXEC_RE.test(text)) return "run";
+    return null;
+  }
+  function procNoteOf(rawLine, matchedRest) {
+    // Human note written next to the stage: text in parentheses or after a dash,
+    // without the decision word itself. Shown escaped.
+    let s = rawLine.replace(/^[\s>*\-+]*\[[ xX]\]\s*/, "").replace(/[*`]/g, "");
+    const paren = s.match(/\(([^)]{2,200})\)/);
+    let note = paren ? paren[1] : "";
+    if (!note) { const dash = s.split(/\s[-–—:]\s/).slice(1).join(" - "); note = dash; }
+    note = note.replace(/\b(EXECUTE|EXECUTAR|EJECUTAR|SKIPPED|SKIP|PULAR|PULADO|COMPLETED|CONCLU[IÍ]DO|ALWAYS|SEMPRE|SIEMPRE|PLACEHOLDER)\b[,;:]?/gi, "").replace(/^[\s,;:\-–—()]+|[\s,;:\-–—()]+$/g, "").trim();
+    return note.slice(0, 200);
+  }
+
+  // Read stage entries from a markdown file. Checklist lines are strong evidence;
+  // other lines count only when they name a stage AND carry a decision word.
+  function procScan(text) {
+    const out = {};
+    if (!text) return out;
+    const lines = text.split(/\r?\n/);
+    const add = (id, e) => { (out[id] = out[id] || []).push(e); };
+    lines.forEach((raw, i) => {
+      const cb = raw.match(/^[\s>*\-+]*\[([ xX])\]/);
+      const norm = procNorm(raw);
+      if (cb) {
+        const m = procMatchStart(norm); if (!m) return;
+        let rationale = "";
+        const next = lines[i + 1] || "";
+        const r = next.match(/(rationale|justificativa|justificación|motivo|raz[oó]n|reason)\**\s*:\s*\**\s*(.+)$/i);
+        if (r) rationale = r[2].replace(/[*`]/g, "").trim().slice(0, 240);
+        add(m.id, { checked: cb[1].toLowerCase() === "x", decision: procDecisionOf(m.rest), note: procNoteOf(raw, m.rest), rationale, strong: true });
+        return;
+      }
+      const d = procDecisionOf(raw);
+      if (!d) return;
+      const m = procMatchStart(norm) || procMatchAnywhere(norm.replace(/<br\s*\/?>/g, " "));
+      if (m) add(m.id, { checked: false, decision: d, note: "", rationale: "", strong: false });
+    });
+    return out;
+  }
+  // "Stages to Execute: A, B" / "Stages to Skip: C (why)" summary lines.
+  function procSummary(text) {
+    const out = {};
+    if (!text) return out;
+    text.split(/\r?\n/).forEach(line => {
+      const m = line.match(/stages?\s*to\s*(execute|skip)\**\s*[:\-]\s*(.+)$/i); if (!m) return;
+      const dec = m[1].toLowerCase() === "skip" ? "skip" : "run";
+      m[2].replace(/\([^)]*\)/g, "").split(/[,;]/).forEach(part => {
+        const hit = procMatchStart(procNorm(part)); if (hit && !out[hit.id]) out[hit.id] = dec;
+      });
+    });
+    return out;
+  }
+  // Collapse several entries for one stage into a single decision.
+  function procPick(entries) {
+    if (!entries || !entries.length) return null;
+    const strong = entries.filter(e => e.strong);
+    const pool = strong.length ? strong : entries;
+    const withDec = pool.filter(e => e.decision);
+    const checked = pool.filter(e => e.checked);
+    let decision = null;
+    const checkedDec = checked.find(e => e.decision);
+    if (checkedDec) decision = checkedDec.decision;
+    else if (withDec.length) decision = withDec[0].decision;
+    else if (checked.length) decision = "run";
+    const done = checked.some(e => e.decision !== "skip" && e.decision !== "placeholder");
+    const note = (checked.find(e => e.note) || pool.find(e => e.note) || {}).note || "";
+    const rationale = (pool.find(e => e.rationale) || {}).rationale || "";
+    return { decision, done, note, rationale };
+  }
+
+  function procUnits() {
+    const set = new Set();
+    FILES.forEach(f => {
+      const m = f.rel.match(/^construction\/([^/]+)\//i);
+      if (m && !/^(plans|build-and-test)$/i.test(m[1])) set.add(m[1]);
+    });
+    return [...set].sort();
+  }
+  function procFirstFile(prefix) {
+    const p = prefix.toLowerCase();
+    const hits = FILES.filter(f => p.endsWith("/") ? f.rel.toLowerCase().startsWith(p) : f.rel.toLowerCase() === p);
+    return hits.length ? hits.sort((a, b) => a.rel.localeCompare(b.rel))[0] : null;
+  }
+
+  function computeProcess() {
+    const stateFile = FILES.find(f => /(^|\/)aidlc-state\.md$/i.test(f.rel));
+    const planFile = FILES.find(f => /(^|\/)execution-plan\.md$/i.test(f.rel));
+    const stateScan = procScan(stateFile && stateFile.text);
+    const planScan = procScan(planFile && planFile.text);
+    const summary = Object.assign({}, procSummary(planFile && planFile.text), procSummary(stateFile && stateFile.text));
+    const curRaw = stateFile ? ((stateFile.text.match(/current\s*stage\**\s*[:\-]\s*(.+)/i) || [])[1] || "") : "";
+    const curHit = curRaw ? (procMatchStart(procNorm(curRaw)) || procMatchAnywhere(procNorm(curRaw))) : null;
+    const curDoneText = PROC_DONE_TEXT_RE.test(curRaw);
+    const units = procUnits();
+
+    const st = {};
+    PROC_STAGES.forEach(s => {
+      const fromState = procPick(stateScan[s.id]);
+      const fromPlan = procPick(planScan[s.id]);
+      st[s.id] = { s, fromState, fromPlan };
+    });
+    const isDone = (id) => !!(st[id].fromState && st[id].fromState.done) || !!(st[id].fromPlan && st[id].fromPlan.done && !st[id].fromState);
+    const planningDone = isDone("workflow-planning");
+
+    const rows = PROC_STAGES.map(s => {
+      const { fromState, fromPlan } = st[s.id];
+      const outputs = s.outputs.map(p => ({ path: p, file: procFirstFile(p) }));
+      const unitRows = s.perUnit ? units.map(u => {
+        const f = procFirstFile(`construction/${u}/${s.unitDir}/`) || procFirstFile(`construction/plans/${u}-${s.id}-plan.md`);
+        return { unit: u, file: f };
+      }) : [];
+      const hasArtifacts = outputs.some(o => o.file) || unitRows.some(r => r.file);
+
+      let decision = null, source = null;
+      if (fromState && fromState.decision) { decision = fromState.decision; source = "srcState"; }
+      else if (fromPlan && fromPlan.decision) { decision = fromPlan.decision; source = "srcPlan"; }
+      else if (summary[s.id]) { decision = summary[s.id]; source = "srcSummary"; }
+      else if (hasArtifacts) { decision = "run"; source = "srcArtifacts"; }
+      else if (s.kind === "always") { decision = "run"; source = "srcRule"; }
+      else if (s.kind === "placeholder") { decision = "placeholder"; source = "srcRule"; }
+      else if (PROC_STAGES.slice(PROC_STAGES.indexOf(s) + 1).some(o => isDone(o.id) || (curHit && curHit.id === o.id))) { decision = "skip"; source = "srcInferred"; }
+      else {
+        const decider = s.decidedAt || "workflow-planning";
+        decision = isDone(decider) ? "unrecorded" : "pending";
+        source = decision === "pending" ? "srcPendingAt" : "srcNone";
+      }
+      if (decision === "placeholder" && hasArtifacts) decision = "run";
+      const changed = !!(fromState && fromState.decision && fromPlan && fromPlan.decision &&
+        fromState.decision !== fromPlan.decision && fromState.decision !== "placeholder" && fromPlan.decision !== "placeholder");
+
+      let status;
+      const done = isDone(s.id) && decision !== "skip";
+      const current = !!(curHit && curHit.id === s.id) && !(done && curDoneText);
+      if (decision === "skip") status = "skipped";
+      else if (decision === "placeholder") status = "placeholder";
+      else if (current && !done) status = "current";
+      else if (done && (AWAIT_RE.test((fromState && fromState.note) || "") || (current && AWAIT_RE.test(curRaw)))) status = "awaiting";
+      else if (done) status = "done";
+      else if (hasArtifacts && decision === "run") status = "progress";
+      else status = "pending";
+
+      const rationale = changed ? ((fromState && fromState.rationale) || "") : ((fromPlan && fromPlan.rationale) || (fromState && fromState.rationale) || "");
+      const note = (fromState && fromState.note) || (changed ? "" : (fromPlan && fromPlan.note)) || "";
+      const planRationale = changed ? ((fromPlan && fromPlan.rationale) || "") : "";
+      return { s, decision, source, changed, planDecision: fromPlan && fromPlan.decision, stateDecision: fromState && fromState.decision,
+               status, rationale, note, planRationale, outputs, unitRows };
+    });
+    const count = (k) => rows.filter(r => r.decision === k).length;
+    const runRows = rows.filter(r => r.decision === "run");
+    return {
+      rows, units, planningDone, hasState: !!stateFile, hasPlan: !!planFile,
+      totals: { run: count("run"), skip: count("skip"), pending: count("pending") + count("unrecorded"), placeholder: count("placeholder"),
+                done: runRows.filter(r => r.status === "done").length, runTotal: runRows.length },
+    };
+  }
+
+  const PROC_UI = {
+    pt: {
+      tab: "Processo", title: "Workflow AI-DLC v1.0.1 · 3 fases · 14 estágios",
+      intro: "Toda requisição começa em Workspace Detection. Estágios ALWAYS rodam sempre; os CONDITIONAL rodam só quando o Workflow Planning decide que agregam valor, e essa decisão pode mudar depois. Construction repete os estágios de design e código para cada unidade de trabalho.",
+      sumRun: "vão rodar", sumSkip: "pulados", sumPending: "em análise", sumPlaceholder: "placeholder",
+      progress: "{done} de {total} estágios que rodam já concluídos",
+      noState: "Sem aidlc-state.md: as decisões abaixo vêm do plano, dos artefatos ou da regra.",
+      planningPending: "Ainda não existe plano de execução (inception/plans/execution-plan.md): ele é criado no Workflow Planning, que ainda não terminou. Até lá, os estágios CONDITIONAL seguintes ficam “em análise” e os ALWAYS aparecem como “vai rodar · regra ALWAYS”, porque a regra do v1 sempre os executa.",
+      kind_always: "ALWAYS", kind_conditional: "CONDITIONAL", kind_placeholder: "PLACEHOLDER", perUnit: "POR UNIDADE",
+      gate_approval: "aprovação explícita", gate_auto: "segue automaticamente", gate_none: "sem gate",
+      dec_run: "Vai rodar", dec_skip: "Pulado", dec_pending: "Em análise", dec_unrecorded: "Sem registro", dec_placeholder: "Placeholder",
+      st_done: "Concluído", st_current: "Estágio atual", st_awaiting: "Gerado, aguardando aprovação", st_progress: "Artefatos gerados", st_pending: "Ainda não iniciado", st_skipped: "Não roda", st_placeholder: "Ainda não implementado",
+      srcState: "aidlc-state.md", srcPlan: "execution-plan.md", srcSummary: "resumo do plano", srcArtifacts: "artefatos encontrados", srcRule: "regra do workflow", srcInferred: "inferido: estágios seguintes rodaram sem ele", planWhy: "motivo no plano",
+      srcPendingAt: "será definido no {stage}", dec_run_rule: "Vai rodar · regra ALWAYS", srcNone: "não registrado",
+      changed: "Decisão alterada depois do plano: o plano dizia “{plan}”, o estado atual diz “{state}”.",
+      why: "Motivo", note: "Nota", source: "Fonte da decisão",
+      does: "O que faz", execIf: "Roda se", skipIf: "É pulado se", outputs: "Saídas", units: "Unidades", noUnits: "Nenhuma unidade em construction/ ainda.",
+      present: "presente", missing: "ainda não existe", open: "abrir", legendKind: "Tipo", legendGate: "Gate",
+    },
+    en: {
+      tab: "Process", title: "AI-DLC v1.0.1 workflow · 3 phases · 14 stages",
+      intro: "Every request starts at Workspace Detection. ALWAYS stages run every time; CONDITIONAL stages run only when Workflow Planning decides they add value, and that decision can change later. Construction repeats its design and code stages once per unit of work.",
+      sumRun: "will run", sumSkip: "skipped", sumPending: "under analysis", sumPlaceholder: "placeholder",
+      progress: "{done} of {total} running stages completed",
+      noState: "No aidlc-state.md: the decisions below come from the plan, the artifacts or the rule.",
+      planningPending: "There is no execution plan yet (inception/plans/execution-plan.md): it is written in Workflow Planning, which has not finished. Until then the later CONDITIONAL stages stay “under analysis” and the ALWAYS ones show “will run · ALWAYS rule”, because the v1 rule always runs them.",
+      kind_always: "ALWAYS", kind_conditional: "CONDITIONAL", kind_placeholder: "PLACEHOLDER", perUnit: "PER UNIT",
+      gate_approval: "explicit approval", gate_auto: "proceeds automatically", gate_none: "no gate",
+      dec_run: "Will run", dec_skip: "Skipped", dec_pending: "Under analysis", dec_unrecorded: "Not recorded", dec_placeholder: "Placeholder",
+      st_done: "Done", st_current: "Current stage", st_awaiting: "Generated, awaiting approval", st_progress: "Artifacts generated", st_pending: "Not started", st_skipped: "Does not run", st_placeholder: "Not implemented yet",
+      srcState: "aidlc-state.md", srcPlan: "execution-plan.md", srcSummary: "plan summary", srcArtifacts: "artifacts found", srcRule: "workflow rule", srcInferred: "inferred: later stages ran without it", planWhy: "plan rationale",
+      srcPendingAt: "to be defined in {stage}", dec_run_rule: "Will run · ALWAYS rule", srcNone: "not recorded",
+      changed: "Decision changed after planning: the plan said “{plan}”, the current state says “{state}”.",
+      why: "Rationale", note: "Note", source: "Decision source",
+      does: "What it does", execIf: "Runs if", skipIf: "Skipped if", outputs: "Outputs", units: "Units", noUnits: "No unit under construction/ yet.",
+      present: "present", missing: "not created yet", open: "open", legendKind: "Type", legendGate: "Gate",
+    },
+    es: {
+      tab: "Proceso", title: "Workflow AI-DLC v1.0.1 · 3 fases · 14 etapas",
+      intro: "Toda solicitud empieza en Workspace Detection. Las etapas ALWAYS se ejecutan siempre; las CONDITIONAL solo cuando Workflow Planning decide que aportan valor, y esa decisión puede cambiar después. Construction repite las etapas de diseño y código para cada unidad de trabajo.",
+      sumRun: "se ejecutarán", sumSkip: "omitidas", sumPending: "en análisis", sumPlaceholder: "placeholder",
+      progress: "{done} de {total} etapas que se ejecutan ya completadas",
+      noState: "Sin aidlc-state.md: las decisiones de abajo vienen del plan, de los artefactos o de la regla.",
+      planningPending: "Todavía no hay plan de ejecución (inception/plans/execution-plan.md): se escribe en Workflow Planning, que aún no terminó. Hasta entonces las etapas CONDITIONAL siguientes quedan “en análisis” y las ALWAYS muestran “se ejecutará · regla ALWAYS”, porque la regla del v1 siempre las ejecuta.",
+      kind_always: "ALWAYS", kind_conditional: "CONDITIONAL", kind_placeholder: "PLACEHOLDER", perUnit: "POR UNIDAD",
+      gate_approval: "aprobación explícita", gate_auto: "avanza automáticamente", gate_none: "sin gate",
+      dec_run: "Se ejecutará", dec_skip: "Omitida", dec_pending: "En análisis", dec_unrecorded: "Sin registro", dec_placeholder: "Placeholder",
+      st_done: "Completada", st_current: "Etapa actual", st_awaiting: "Generada, esperando aprobación", st_progress: "Artefactos generados", st_pending: "No iniciada", st_skipped: "No se ejecuta", st_placeholder: "Aún no implementada",
+      srcState: "aidlc-state.md", srcPlan: "execution-plan.md", srcSummary: "resumen del plan", srcArtifacts: "artefactos encontrados", srcRule: "regla del workflow", srcInferred: "inferido: las etapas siguientes se ejecutaron sin ella", planWhy: "motivo en el plan",
+      srcPendingAt: "se definirá en {stage}", dec_run_rule: "Se ejecutará · regla ALWAYS", srcNone: "no registrado",
+      changed: "Decisión cambiada después del plan: el plan decía “{plan}”, el estado actual dice “{state}”.",
+      why: "Motivo", note: "Nota", source: "Fuente de la decisión",
+      does: "Qué hace", execIf: "Se ejecuta si", skipIf: "Se omite si", outputs: "Salidas", units: "Unidades", noUnits: "Aún no hay unidades en construction/.",
+      present: "presente", missing: "aún no existe", open: "abrir", legendKind: "Tipo", legendGate: "Gate",
+    },
+  };
+
+  // Stage descriptions (paraphrased from the v1.0.1 rules).
+  const PROC_TEXT = {
+    "workspace-detection": {
+      en: { d: "Determines the workspace state and checks for an existing AI-DLC project.", does: ["Logs the initial request in audit.md", "Resumes from aidlc-state.md when it exists", "Scans the workspace: greenfield or brownfield", "Checks for existing reverse-engineering artifacts"] },
+      pt: { d: "Determina o estado do workspace e verifica se já existe um projeto AI-DLC.", does: ["Registra a solicitação inicial no audit.md", "Retoma do aidlc-state.md quando ele existe", "Analisa o workspace: greenfield ou brownfield", "Verifica se já há artefatos de reverse engineering"] },
+      es: { d: "Determina el estado del workspace y verifica si ya existe un proyecto AI-DLC.", does: ["Registra la solicitud inicial en audit.md", "Retoma desde aidlc-state.md cuando existe", "Analiza el workspace: greenfield o brownfield", "Verifica si ya hay artefactos de reverse engineering"] },
+    },
+    "reverse-engineering": {
+      en: { d: "Analyzes the existing codebase and documents it.", does: ["Business overview and transactions", "Architecture, code structure and APIs", "Component inventory and interaction diagrams", "Technology stack and dependencies"], exec: ["An existing codebase is detected", "No previous reverse-engineering artifacts"], skip: ["Greenfield project", "Reverse-engineering artifacts already exist"] },
+      pt: { d: "Analisa o código existente e o documenta.", does: ["Visão de negócio e transações", "Arquitetura, estrutura do código e APIs", "Inventário de componentes e diagramas de interação", "Stack tecnológico e dependências"], exec: ["Há código existente no workspace", "Ainda não há artefatos de reverse engineering"], skip: ["Projeto greenfield", "Os artefatos de reverse engineering já existem"] },
+      es: { d: "Analiza el código existente y lo documenta.", does: ["Visión de negocio y transacciones", "Arquitectura, estructura del código y APIs", "Inventario de componentes y diagramas de interacción", "Stack tecnológico y dependencias"], exec: ["Se detecta código existente", "Aún no hay artefactos de reverse engineering"], skip: ["Proyecto greenfield", "Los artefactos de reverse engineering ya existen"] },
+    },
+    "requirements-analysis": {
+      en: { d: "Analyzes the intent and writes requirements at the depth the request needs (minimal, standard or comprehensive).", does: ["Intent analysis of the request", "Clarifying questions in a question file", "Extension opt-in questions (security, resiliency, PBT)", "Requirements document"] },
+      pt: { d: "Analisa a intenção e escreve os requisitos na profundidade que a solicitação pede (mínima, padrão ou completa).", does: ["Análise da intenção da solicitação", "Perguntas de esclarecimento num arquivo de perguntas", "Perguntas de opt-in das extensões (segurança, resiliência, PBT)", "Documento de requisitos"] },
+      es: { d: "Analiza la intención y escribe los requisitos con la profundidad que pide la solicitud (mínima, estándar o completa).", does: ["Análisis de la intención de la solicitud", "Preguntas de aclaración en un archivo de preguntas", "Preguntas de opt-in de las extensiones (seguridad, resiliencia, PBT)", "Documento de requisitos"] },
+    },
+    "user-stories": {
+      en: { d: "Turns requirements into user-centered stories with acceptance criteria, in two parts: plan, then generation.", does: ["Story plan with questions, answered and approved", "Stories (INVEST) and personas"], exec: ["New user-facing features or changed user workflows", "Several personas or complex business rules", "Customer-facing API or service changes"], skip: ["Internal refactoring with no user impact", "Isolated bug fixes", "Infrastructure, tooling or documentation-only changes"] },
+      pt: { d: "Transforma requisitos em histórias centradas no usuário, com critérios de aceite, em duas partes: plano e depois geração.", does: ["Plano de histórias com perguntas, respondidas e aprovadas", "Histórias (INVEST) e personas"], exec: ["Funcionalidades novas para o usuário ou fluxos alterados", "Várias personas ou regras de negócio complexas", "Mudanças em APIs ou serviços usados por clientes"], skip: ["Refatoração interna sem impacto no usuário", "Correção de bug isolada", "Mudança só de infraestrutura, ferramentas ou documentação"] },
+      es: { d: "Convierte los requisitos en historias centradas en el usuario, con criterios de aceptación, en dos partes: plan y luego generación.", does: ["Plan de historias con preguntas, respondidas y aprobadas", "Historias (INVEST) y personas"], exec: ["Funcionalidades nuevas para el usuario o flujos modificados", "Varias personas o reglas de negocio complejas", "Cambios en APIs o servicios usados por clientes"], skip: ["Refactorización interna sin impacto en el usuario", "Corrección de bug aislada", "Cambios solo de infraestructura, herramientas o documentación"] },
+    },
+    "workflow-planning": {
+      en: { d: "Decides which stages execute and at what depth, and writes the execution plan.", does: ["EXECUTE or SKIP for every remaining stage", "Depth level per phase", "Change sequence across packages (brownfield)", "Mermaid workflow visualization"] },
+      pt: { d: "Decide quais estágios rodam e em que profundidade, e escreve o plano de execução.", does: ["EXECUTE ou SKIP para cada estágio restante", "Nível de profundidade por fase", "Sequência de mudanças entre pacotes (brownfield)", "Visualização do workflow em Mermaid"] },
+      es: { d: "Decide qué etapas se ejecutan y con qué profundidad, y escribe el plan de ejecución.", does: ["EXECUTE o SKIP para cada etapa restante", "Nivel de profundidad por fase", "Secuencia de cambios entre paquetes (brownfield)", "Visualización del workflow en Mermaid"] },
+    },
+    "application-design": {
+      en: { d: "Identifies components and designs the service layer.", does: ["Components and their responsibilities", "Component methods and interfaces", "Services and orchestration", "Component dependencies"], exec: ["New components or services are needed", "Component methods and business rules need definition", "Dependencies between components need clarification"], skip: ["Changes stay within existing component boundaries", "No new components or methods"] },
+      pt: { d: "Identifica os componentes e desenha a camada de serviços.", does: ["Componentes e suas responsabilidades", "Métodos e interfaces dos componentes", "Serviços e orquestração", "Dependências entre componentes"], exec: ["São necessários novos componentes ou serviços", "Métodos e regras de negócio dos componentes precisam ser definidos", "As dependências entre componentes precisam ser esclarecidas"], skip: ["A mudança fica dentro dos componentes existentes", "Não há componentes nem métodos novos"] },
+      es: { d: "Identifica los componentes y diseña la capa de servicios.", does: ["Componentes y sus responsabilidades", "Métodos e interfaces de los componentes", "Servicios y orquestación", "Dependencias entre componentes"], exec: ["Se necesitan componentes o servicios nuevos", "Hay que definir métodos y reglas de negocio de los componentes", "Hay que aclarar las dependencias entre componentes"], skip: ["El cambio queda dentro de los componentes existentes", "No hay componentes ni métodos nuevos"] },
+    },
+    "units-generation": {
+      en: { d: "Breaks the system into units of work that Construction builds one at a time.", does: ["Units of work and their scope", "Dependencies between units", "Mapping of stories to units"], exec: ["The system needs decomposition", "Several services or modules are required"], skip: ["A single simple unit", "Straightforward single-component implementation"] },
+      pt: { d: "Divide o sistema em unidades de trabalho que a Construction constrói uma de cada vez.", does: ["Unidades de trabalho e seu escopo", "Dependências entre unidades", "Mapa de histórias por unidade"], exec: ["O sistema precisa ser decomposto", "São necessários vários serviços ou módulos"], skip: ["Uma única unidade simples", "Implementação direta de um só componente"] },
+      es: { d: "Divide el sistema en unidades de trabajo que Construction construye una a la vez.", does: ["Unidades de trabajo y su alcance", "Dependencias entre unidades", "Mapa de historias por unidad"], exec: ["El sistema necesita descomponerse", "Se requieren varios servicios o módulos"], skip: ["Una sola unidad simple", "Implementación directa de un solo componente"] },
+    },
+    "functional-design": {
+      en: { d: "Designs the business logic of each unit.", does: ["Domain entities and data models", "Business rules", "Business logic model"], exec: ["New data models or schemas", "Complex business logic or rules"], skip: ["Simple logic changes", "No new business logic"] },
+      pt: { d: "Desenha a lógica de negócio de cada unidade.", does: ["Entidades de domínio e modelos de dados", "Regras de negócio", "Modelo da lógica de negócio"], exec: ["Novos modelos de dados ou schemas", "Lógica ou regras de negócio complexas"], skip: ["Mudanças simples de lógica", "Nenhuma lógica de negócio nova"] },
+      es: { d: "Diseña la lógica de negocio de cada unidad.", does: ["Entidades de dominio y modelos de datos", "Reglas de negocio", "Modelo de la lógica de negocio"], exec: ["Nuevos modelos de datos o schemas", "Lógica o reglas de negocio complejas"], skip: ["Cambios simples de lógica", "Ninguna lógica de negocio nueva"] },
+    },
+    "nfr-requirements": {
+      en: { d: "Assesses the non-functional requirements of each unit and selects the tech stack.", does: ["Performance, security and scalability requirements", "Tech stack decisions"], exec: ["Performance or security requirements exist", "Scalability concerns", "The tech stack must be selected"], skip: ["No NFR requirements", "Tech stack already determined"] },
+      pt: { d: "Avalia os requisitos não funcionais de cada unidade e escolhe o stack.", does: ["Requisitos de performance, segurança e escalabilidade", "Decisões de stack tecnológico"], exec: ["Há requisitos de performance ou segurança", "Há preocupações de escalabilidade", "O stack precisa ser escolhido"], skip: ["Não há requisitos não funcionais", "O stack já está definido"] },
+      es: { d: "Evalúa los requisitos no funcionales de cada unidad y elige el stack.", does: ["Requisitos de rendimiento, seguridad y escalabilidad", "Decisiones de stack tecnológico"], exec: ["Hay requisitos de rendimiento o seguridad", "Hay preocupaciones de escalabilidad", "Hay que elegir el stack"], skip: ["No hay requisitos no funcionales", "El stack ya está definido"] },
+    },
+    "nfr-design": {
+      en: { d: "Incorporates the NFR patterns into the design of each unit.", does: ["NFR design patterns", "Logical components that implement them"], exec: ["NFR Requirements was executed", "NFR patterns must be incorporated"], skip: ["No NFR requirements", "NFR Requirements was skipped"] },
+      pt: { d: "Incorpora os padrões de requisitos não funcionais ao design de cada unidade.", does: ["Padrões de design para os requisitos não funcionais", "Componentes lógicos que os implementam"], exec: ["NFR Requirements foi executado", "Os padrões de NFR precisam entrar no design"], skip: ["Não há requisitos não funcionais", "NFR Requirements foi pulado"] },
+      es: { d: "Incorpora los patrones de requisitos no funcionales al diseño de cada unidad.", does: ["Patrones de diseño para los requisitos no funcionales", "Componentes lógicos que los implementan"], exec: ["NFR Requirements se ejecutó", "Hay que incorporar los patrones de NFR"], skip: ["No hay requisitos no funcionales", "NFR Requirements se omitió"] },
+    },
+    "infrastructure-design": {
+      en: { d: "Maps each unit to infrastructure services and the deployment architecture.", does: ["Infrastructure services mapping", "Deployment architecture", "Cloud resource specification"], exec: ["Infrastructure services need mapping", "A deployment architecture is required"], skip: ["No infrastructure changes", "Infrastructure already defined"] },
+      pt: { d: "Mapeia cada unidade para serviços de infraestrutura e para a arquitetura de deploy.", does: ["Mapeamento dos serviços de infraestrutura", "Arquitetura de deploy", "Especificação dos recursos de nuvem"], exec: ["Os serviços de infraestrutura precisam ser mapeados", "É preciso uma arquitetura de deploy"], skip: ["Não há mudança de infraestrutura", "A infraestrutura já está definida"] },
+      es: { d: "Mapea cada unidad a servicios de infraestructura y a la arquitectura de despliegue.", does: ["Mapeo de los servicios de infraestructura", "Arquitectura de despliegue", "Especificación de los recursos en la nube"], exec: ["Hay que mapear los servicios de infraestructura", "Se necesita una arquitectura de despliegue"], skip: ["No hay cambios de infraestructura", "La infraestructura ya está definida"] },
+    },
+    "code-generation": {
+      en: { d: "Generates the code of each unit, in two parts: an approved plan with checkboxes, then generation.", does: ["Code generation plan per unit", "Application code and tests in the workspace", "Markdown summary in aidlc-docs"] },
+      pt: { d: "Gera o código de cada unidade, em duas partes: um plano aprovado com checkboxes e depois a geração.", does: ["Plano de geração de código por unidade", "Código da aplicação e testes no workspace", "Resumo em Markdown no aidlc-docs"] },
+      es: { d: "Genera el código de cada unidad, en dos partes: un plan aprobado con checkboxes y luego la generación.", does: ["Plan de generación de código por unidad", "Código de la aplicación y pruebas en el workspace", "Resumen en Markdown en aidlc-docs"] },
+    },
+    "build-and-test": {
+      en: { d: "Writes build and test instructions for all units, after every unit is complete.", does: ["Build instructions", "Unit, integration and performance test instructions", "Build and test summary"] },
+      pt: { d: "Escreve as instruções de build e de teste de todas as unidades, depois que todas estão prontas.", does: ["Instruções de build", "Instruções de testes unitários, de integração e de performance", "Resumo de build e testes"] },
+      es: { d: "Escribe las instrucciones de build y de prueba de todas las unidades, cuando todas están listas.", does: ["Instrucciones de build", "Instrucciones de pruebas unitarias, de integración y de rendimiento", "Resumen de build y pruebas"] },
+    },
+    "operations": {
+      en: { d: "Placeholder in v1.0.1 for future deployment and monitoring workflows.", does: ["Deployment planning (future)", "Monitoring and observability (future)", "Incident response (future)"] },
+      pt: { d: "Placeholder na v1.0.1 para os futuros fluxos de deploy e monitoramento.", does: ["Planejamento de deploy (futuro)", "Monitoramento e observabilidade (futuro)", "Resposta a incidentes (futuro)"] },
+      es: { d: "Placeholder en la v1.0.1 para los futuros flujos de despliegue y monitoreo.", does: ["Planificación del despliegue (futuro)", "Monitoreo y observabilidad (futuro)", "Respuesta a incidentes (futuro)"] },
+    },
+  };
+
+  function pt_(k, vars) {
+    let s = (PROC_UI[LANG] && PROC_UI[LANG][k] != null) ? PROC_UI[LANG][k] : (PROC_UI.en[k] != null ? PROC_UI.en[k] : k);
+    if (vars) s = s.replace(/\{(\w+)\}/g, (m, n) => (vars[n] != null ? vars[n] : m));
+    return s;
+  }
+  function procText(id) { const x = PROC_TEXT[id] || {}; return x[LANG] || x.en || { d: "", does: [] }; }
+  const procName = (id) => (PROC_STAGES.find(s => s.id === id) || {}).name || id;
+
+  function renderProcessTab() {
+    const el = $("tab-process"); if (!el) return;
+    const P = computeProcess();
+    const T = P.totals;
+    const pct = T.runTotal ? Math.round(T.done / T.runTotal * 100) : 0;
+    let html = `<div class="card">
+      <div class="card-header"><h2 style="margin:0">${esc(pt_("title"))}</h2>
+        <a class="pill" href="https://github.com/awslabs/aidlc-workflows/tree/v1.0.1" target="_blank" rel="noopener noreferrer">awslabs/aidlc-workflows@v1.0.1</a></div>
+      <p class="stage-meta" style="margin-bottom:12px">${esc(pt_("intro"))}</p>
+      <div class="proc-sum">
+        <div class="proc-sum-box run"><b>${T.run}</b><span>${esc(pt_("sumRun"))}</span></div>
+        <div class="proc-sum-box skip"><b>${T.skip}</b><span>${esc(pt_("sumSkip"))}</span></div>
+        <div class="proc-sum-box pending"><b>${T.pending}</b><span>${esc(pt_("sumPending"))}</span></div>
+        <div class="proc-sum-box ph"><b>${T.placeholder}</b><span>${esc(pt_("sumPlaceholder"))}</span></div>
+      </div>
+      <div class="progress-container" style="margin-top:12px"><div class="progress-bar" style="width:${pct}%"></div></div>
+      <div class="stage-meta" style="margin-top:6px">${esc(pt_("progress", { done: T.done, total: T.runTotal }))}</div>
+      ${P.hasState ? "" : `<div class="proc-warn">${esc(pt_("noState"))}</div>`}
+      ${P.planningDone ? "" : `<div class="proc-warn">${esc(pt_("planningPending"))}</div>`}
+      <div class="legend">
+        <span><b>${esc(pt_("legendKind"))}:</b></span>
+        <span><i class="proc-kind always">${esc(pt_("kind_always"))}</i></span>
+        <span><i class="proc-kind conditional">${esc(pt_("kind_conditional"))}</i></span>
+        <span><i class="proc-kind perunit">${esc(pt_("perUnit"))}</i></span>
+        <span><b>${esc(pt_("legendGate"))}:</b> 🔒 ${esc(pt_("gate_approval"))} · ⏩ ${esc(pt_("gate_auto"))} · ⏸ ${esc(pt_("gate_none"))}</span>
+      </div>
+    </div>`;
+    let n = 0;
+    for (const ph of PROC_PHASES) {
+      const rows = P.rows.filter(r => r.s.phase === ph.key);
+      html += `<div class="proc-phase ${ph.key}"><div class="proc-phase-head">${ph.icon} <b>${esc(ph.name)}</b> <span class="stage-meta">${esc(t(ph.blurbKey))}</span></div><ol class="proc-list">`;
+      rows.forEach((r) => {
+        n++;
+        const s = r.s, tx = procText(s.id);
+        const gateIcon = s.gate === "approval" ? "🔒" : s.gate === "auto" ? "⏩" : "⏸";
+        const decider = s.decidedAt || "workflow-planning";
+        const srcLabel = r.source === "srcPendingAt" ? pt_("srcPendingAt", { stage: `${procName(decider)} (${PROC_STAGES.findIndex(x => x.id === decider) + 1})` }) : pt_(r.source);
+        const decLabel = (r.decision === "run" && r.source === "srcRule" && !P.planningDone) ? pt_("dec_run_rule") : pt_("dec_" + r.decision);
+        const list = (k, arr) => arr && arr.length ? `<div class="proc-sec"><h3>${esc(pt_(k))}</h3><ul>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+        const outs = r.outputs.length ? `<div class="proc-sec"><h3>${esc(pt_("outputs"))}</h3><ul class="proc-outs">${r.outputs.map(o =>
+          `<li class="${o.file ? "has" : ""}">${o.file ? "✓" : "○"} <code>${esc(o.path)}</code> ${o.file ? `<button class="btn ghost proc-open" data-open="${esc(o.file.rel)}">${esc(pt_("open"))}</button>` : `<span class="stage-meta">${esc(pt_("missing"))}</span>`}</li>`).join("")}</ul></div>` : "";
+        const unitsSec = s.perUnit ? `<div class="proc-sec"><h3>${esc(pt_("units"))}</h3>${r.unitRows.length ? `<div class="proc-units">${r.unitRows.map(u =>
+          u.file ? `<button class="proc-unit has" data-open="${esc(u.file.rel)}">✓ ${esc(u.unit)}</button>` : `<span class="proc-unit">○ ${esc(u.unit)}</span>`).join("")}</div>` : `<div class="stage-meta">${esc(pt_("noUnits"))}</div>`}</div>` : "";
+        const reason = r.rationale ? `<div class="proc-reason"><b>${esc(pt_("why"))}:</b> ${esc(r.rationale)}</div>`
+          : (r.note ? `<div class="proc-reason"><b>${esc(pt_("note"))}:</b> ${esc(r.note)}</div>` : "");
+        const changed = r.changed ? `<div class="proc-changed">⚠ ${esc(pt_("changed", { plan: pt_("dec_" + r.planDecision), state: pt_("dec_" + r.stateDecision) }))}${r.planRationale ? ` <span class="stage-meta">(${esc(pt_("planWhy"))}: ${esc(r.planRationale)})</span>` : ""}</div>` : "";
+        html += `<li class="proc-stage dec-${r.decision} st-${r.status}">
+          <details${r.status === "current" || r.status === "awaiting" ? " open" : ""}><summary>
+            <span class="proc-num">${n}</span>
+            <span class="proc-main">
+              <span class="proc-title">${esc(s.name)} <code class="proc-slug">${esc(s.id)}</code></span>
+              <span class="proc-tags"><i class="proc-kind ${s.kind}">${esc(pt_("kind_" + s.kind))}</i>${s.perUnit ? `<i class="proc-kind perunit">${esc(pt_("perUnit"))}</i>` : ""}<span class="stage-meta">${gateIcon} ${esc(pt_("gate_" + s.gate))}</span></span>
+              ${reason}${changed}
+            </span>
+            <span class="proc-right">
+              <span class="proc-dec ${r.decision}">${esc(decLabel)}</span>
+              <span class="proc-st">${esc(pt_("st_" + r.status))}</span>
+              <span class="stage-meta">${esc(pt_("source"))}: ${esc(srcLabel)}</span>
+            </span>
+          </summary>
+          <div class="proc-body">
+            <p>${esc(tx.d)}</p>
+            ${list("does", tx.does)}${list("execIf", tx.exec)}${list("skipIf", tx.skip)}${outs}${unitsSec}
+          </div></details></li>`;
+      });
+      html += `</ol></div>`;
+    }
+    el.innerHTML = html;
+    el.querySelectorAll("[data-open]").forEach(b => b.onclick = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const rel = b.dataset.open; switchTab("files");
+      const row = $("tab-files").querySelector(`.tree-row[data-file="${CSS.escape(rel)}"]`);
+      if (row) openFile(rel, row);
+    });
+  }
+  window.__TEST_PROCESS__ = () => computeProcess();
+
+  function renderAll() {
+    $("emptyState").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    $("reloadBtn").classList.remove("hidden");
+    $("pickBtnTop").textContent = t("switchFolder");
+    $("rootChip").textContent = STATE.rootLabel;
+    $("scanMeta").textContent = t("filesRead", { n: STATE.count });
+    const pendingQ = STATE.qItems.filter(q => !q.answered && !q.closed).length;
+    const qp = $("qPip"); qp.textContent = STATE.qItems.length ? (pendingQ ? pendingQ + " ⬜" : "✓") : "0";
+    qp.className = "pip" + (pendingQ ? " warn" : "");
+    renderOverview(); renderProcessTab(); renderPhasesTab(); renderQuestionsTab(); renderFilesTab(); renderTokensTab();
+    refreshAutoAvailability();
+  }
+
+  function overallPct(phases) {
+    const active = phases.filter(p => p.stages.some(s => s.status !== "skipped" && (s.present || !s.optional)));
+    return active.length ? Math.round(active.reduce((a, p) => a + p.pct, 0) / active.length) : 0;
+  }
+
+  function renderOverview() {
+    const { phases, qItems, projName, stateMeta } = STATE;
+    const overall = overallPct(phases);
+    const allStages = phases.flatMap(p => p.stages);
+    const totalCb = allStages.reduce((a, s) => a + s.total, 0), doneCb = allStages.reduce((a, s) => a + s.done, 0);
+    const stagesDone = allStages.filter(s => s.status === "done").length;
+    const stagesActive = allStages.filter(s => s.status !== "skipped" && s.status !== "analysis").length;
+    const pendingQ = qItems.filter(q => !q.answered && !q.closed).length;
+    const phasePills = phases.map(p => {
+      const icon = p.status === "done" ? "✓" : p.status === "active" ? "●" : "○";
+      return `<div class="stat-box">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="phase-icon ${p.status}" style="width:26px;height:26px">${icon}</span>
+          <div><div style="font-weight:700;font-size:.9rem">${p.icon} ${esc(p.name)}</div>
+          <div class="stat-sub">${p.pct}% · ${t("activeStages", { n: p.stages.filter(s=>s.status!=="skipped"&&s.status!=="analysis").length })}</div></div>
+        </div>
+        <div class="progress-container" style="margin:8px 0 0"><div class="progress-bar" style="width:${p.pct}%;background:var(--${p.cssClass})"></div></div>
+      </div>`;
+    }).join("");
+    $("tab-overview").innerHTML = `
+      <div class="card">
+        <div class="card-header"><div><h2 style="margin:0">${esc(projName)}</h2><div class="stage-meta">${esc(stateMeta)}</div></div>
+          <span class="phase-pct" style="font-size:1.4rem;color:var(--accent)">${overall}%</span></div>
+        <div class="progress-container"><div class="progress-bar" style="width:${overall}%"></div></div>
+        <div class="legend">
+          ${phases.map(p => `<span><i class="dotx" style="background:var(--${p.cssClass})"></i>${esc(p.name)}</span>`).join("")}
+          <span style="margin-left:auto">${t("progressLegend")}</span>
+        </div>
+      </div>
+      <div class="card"><h3>${t("indicators")}</h3>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-value ${overall>=100?"green":""}">${overall}%</div><div class="stat-label">${t("overall")}</div><div class="stat-sub">${t("weightedPhases")}</div></div>
+          <div class="stat-box"><div class="stat-value">${stagesDone}/${stagesActive}</div><div class="stat-label">${t("stagesDone")}</div><div class="stat-sub">${t("ofActive")}</div></div>
+          <div class="stat-box"><div class="stat-value blue">${totalCb?`${doneCb}/${totalCb}`:"—"}</div><div class="stat-label">${t("tasksCb")}</div><div class="stat-sub">${totalCb?t("inPlans"):t("noneMarked")}</div></div>
+          <div class="stat-box"><div class="stat-value ${pendingQ?"yellow":"green"}">${pendingQ}</div><div class="stat-label">${t("pendingQ")}</div><div class="stat-sub">${pendingQ?t("awaitAnswer"):t("allAnswered")}</div></div>
+        </div>
+      </div>
+      <div class="card"><h3>${t("phasesTitle")}</h3><div class="stat-grid">${phasePills}</div></div>`;
+  }
+
+  function renderPhasesTab() {
+    $("tab-phases").innerHTML = STATE.phases.map(renderPhase).join("");
+    wireCollapsers();
+  }
+  function renderPhase(p) {
+    const icon = p.status === "done" ? "✓" : p.status === "active" ? "●" : "○";
+    const stagesHtml = p.stages.map(renderStage).join("");
+    return `<div class="phase ${p.cssClass} ${p.status==="pending"?"collapsed":""}" data-phase>
+      <div class="phase-head" data-toggle-phase>
+        <span class="chev">▼</span>
+        <span class="phase-icon ${p.status}">${icon}</span>
+        <div style="flex:1"><div class="phase-title">${p.icon} ${esc(p.name)}</div><div class="phase-blurb">${esc(t(p.blurbKey))}</div></div>
+        <span class="phase-pct">${p.pct}%</span>
+      </div>
+      <div class="phase-barline"><span style="width:${p.pct}%"></span></div>
+      <div class="phase-body">${stagesHtml}</div>
+    </div>`;
+  }
+  function renderStage(s) {
+    const badge = `<span class="badge ${s.status}">${t("status_" + s.status)}</span>`;
+    const meta = s.total ? t("nTasks", { done: s.done, total: s.total }) : (s.present ? t("nArtifacts", { n: s.files.length }) : (s.optional ? t("notGenerated") : t("waiting")));
+    let body;
+    if (!s.present) body = `<div class="empty-note">${s.optional ? t("optionalNotRun") : t("notYetGenerated")}</div>`;
+    else body = `<ul class="files">` + s.files.map(f => {
+      const c = parseChecklist(f.text);
+      const prog = c.total ? `<div class="file-prog"><div class="mini-bar"><span style="width:${Math.round(c.done/c.total*100)}%"></span></div><span class="file-count">${c.done}/${c.total}</span></div>` : `<span class="file-count">✓</span>`;
+      return `<li class="file-row click" data-open="${esc(f.rel)}"><span class="file-ic">${fileIcon(f.name)}</span><span class="file-name">${esc(f.name)}<span class="path"> · ${esc(f.rel)}</span></span>${prog}</li>`;
+    }).join("") + `</ul>`;
+    return `<div class="stage ${s.status}" data-stage>
+      <div class="stage-head" data-toggle-stage><span class="stage-chev">▶</span><span class="stage-name">${esc(s.lk ? t(s.lk) : s.name)}</span>
+        <span class="stage-meta">— ${esc(meta)}</span><span style="flex:1"></span>${badge}</div>
+      <div class="stage-body">${body}</div></div>`;
+  }
+
+  function renderQuestionsTab() {
+    const q = STATE.qItems;
+    if (!q.length) { $("tab-questions").innerHTML = `<div class="card"><h3>${t("questionsTitle")}</h3><div class="empty-note">${t("noAnswerTags")}</div></div>`; return; }
+    const pending = q.filter(x => !x.answered && !x.closed), answered = q.filter(x => x.answered), closed = q.filter(x => x.closed);
+    const show = pending.concat(answered, closed);
+    $("tab-questions").innerHTML = `<div class="card">
+      <div class="card-header"><h3 style="margin:0">${t("questionsTitle")}</h3><span class="pill">${t("qCounts", { p: pending.length, a: answered.length })}${closed.length ? " · " + t("qClosedCount", { c: closed.length }) : ""}</span></div>
+      ${show.map(x => `<div class="q-item"><span class="q-mark">${x.answered ? "✅" : x.closed ? "➖" : "⬜"}</span>
+        <span class="q-text">${esc(x.q)} ${x.answered ? `<span class="pill">${t("respPrefix")} ${esc(x.answer.slice(0,40))}</span>` : x.closed ? `<span class="pill">${t("qClosed")}</span>` : ""}<div class="q-src">${esc(x.src)}</div></span></div>`).join("")}
+    </div>`;
+  }
+
+  // ----- Files tab: tree + markdown viewer -----
+  function renderFilesTab() {
+    const files = FILES.slice().sort((a, b) => a.rel.localeCompare(b.rel));
+    const tree = files.map(f => {
+      const depth = (f.rel.match(/\//g) || []).length;
+      return `<div class="tree-row" data-file="${esc(f.rel)}"><span class="depth" style="width:${depth*12}px"></span><span>${fileIcon(f.name)}</span><span>${esc(f.name)}</span></div>`;
+    }).join("");
+    $("tab-files").innerHTML = `<div class="card"><div class="files-layout">
+      <div class="file-tree">${tree}</div>
+      <div class="viewer" id="viewer"><div class="empty-note">${t("selectFile")}</div></div>
+    </div></div>`;
+    $("tab-files").querySelectorAll(".tree-row").forEach(r => r.onclick = () => openFile(r.dataset.file, r));
+  }
+  function openFile(rel, rowEl) {
+    const f = FILES.find(x => x.rel === rel); if (!f) return;
+    $("tab-files").querySelectorAll(".tree-row").forEach(r => r.classList.remove("sel"));
+    if (rowEl) rowEl.classList.add("sel");
+    $("viewer").innerHTML = `<div class="md">${renderMarkdown(f.text)}</div>`;
+  }
+  // tiny, safe markdown renderer (headings, lists, checkboxes, tables, code, bold/inline-code)
+  function renderMarkdown(src) {
+    const lines = src.split(/\r?\n/); let html = "", inCode = false, inList = false, tbl = [];
+    const flushList = () => { if (inList) { html += "</ul>"; inList = false; } };
+    const flushTable = () => {
+      if (!tbl.length) return;
+      const rows = tbl.filter(r => !/^\s*\|?\s*:?-{2,}/.test(r));
+      html += "<table>" + rows.map((r, i) => {
+        const cells = r.replace(/^\||\|$/g, "").split("|").map(c => inlineMd(c.trim()));
+        const tag = i === 0 ? "th" : "td";
+        return "<tr>" + cells.map(c => `<${tag}>${c}</${tag}>`).join("") + "</tr>";
+      }).join("") + "</table>";
+      tbl = [];
+    };
+    for (let raw of lines) {
+      if (/^```/.test(raw)) { flushList(); flushTable(); if (!inCode) { html += "<pre><code>"; inCode = true; } else { html += "</code></pre>"; inCode = false; } continue; }
+      if (inCode) { html += esc(raw) + "\n"; continue; }
+      if (/^\s*\|.*\|\s*$/.test(raw)) { flushList(); tbl.push(raw); continue; } else flushTable();
+      const h = raw.match(/^(#{1,4})\s+(.*)$/);
+      if (h) { flushList(); html += `<h${h[1].length}>${inlineMd(h[2])}</h${h[1].length}>`; continue; }
+      const cb = raw.match(/^(\s*)[-*]\s+\[([ xX])\]\s+(.*)$/);
+      if (cb) { if (!inList) { html += "<ul>"; inList = true; } const done = cb[2].toLowerCase() === "x"; html += `<li><span class="${done?"cbx":"cbo"}">${done?"☑":"☐"}</span> ${inlineMd(cb[3])}</li>`; continue; }
+      const li = raw.match(/^(\s*)[-*]\s+(.*)$/);
+      if (li) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${inlineMd(li[2])}</li>`; continue; }
+      if (/^\s*$/.test(raw)) { flushList(); continue; }
+      flushList(); html += `<p>${inlineMd(raw)}</p>`;
+    }
+    flushList(); flushTable(); if (inCode) html += "</code></pre>";
+    return html;
+  }
+  function inlineMd(s) {
+    return esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/\[Answer\]:/g, '<strong style="color:var(--accent)">[Answer]:</strong>');
+  }
+
+  // ========== Tokens tab (harness transcripts) ==========
+  let tokenData = null, tokenDirHandle = null;
+  function renderTokensTab() {
+    const el = $("tab-tokens");
+    if (!tokenData) {
+      el.innerHTML = `<div class="card">
+        <div class="harness-note">${t("tkNote")}</div>
+        <button class="btn primary" id="pickTokensBtn">${t("tkPick")}</button>
+        ${window.showDirectoryPicker ? "" : `<p class="stage-meta" style="margin-top:10px">${t("tkNoPicker")}</p>`}
+      </div>`;
+      const b = $("pickTokensBtn"); if (b) b.onclick = openTokensFolder;
+      return;
+    }
+    const d = tokenData, claude = d.sessions.length, kiro = d.kiroSessions.length;
+    let html = "";
+    if (claude) {
+      const cost = d.events.reduce((a, ev) => a + eventCost(ev), 0);
+      html += `<div class="card"><h3>Claude Code — tokens</h3>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-value">${fmtTokens(d.input)}</div><div class="stat-label">Input</div></div>
+          <div class="stat-box"><div class="stat-value">${fmtTokens(d.output)}</div><div class="stat-label">Output</div></div>
+          <div class="stat-box"><div class="stat-value blue">${fmtTokens(d.cacheRead)}</div><div class="stat-label">Cache read</div></div>
+          <div class="stat-box"><div class="stat-value green">${fmtMoney(cost)}</div><div class="stat-label">${t("estCost")}</div><div class="stat-sub">${t("refPrices")}</div></div>
+        </div>
+        <h3 style="margin-top:16px">${t("bySession")}</h3>
+        <table class="token-table"><tr><th>${t("session")}</th><th class="num">Msgs</th><th class="num">Input</th><th class="num">Output</th></tr>
+        ${d.sessions.slice(0,40).map(s => `<tr><td>${esc(s.name)}</td><td class="num">${s.messages}</td><td class="num">${fmtTokens(s.input)}</td><td class="num">${fmtTokens(s.output)}</td></tr>`).join("")}</table>
+        <h3 style="margin-top:16px">${t("byModel")}</h3>
+        <table class="token-table"><tr><th>${t("model")}</th><th class="num">Msgs</th><th class="num">Input</th><th class="num">Output</th></tr>
+        ${Object.entries(d.byModel).map(([m, v]) => `<tr><td>${esc(m)}</td><td class="num">${v.messages}</td><td class="num">${fmtTokens(v.input)}</td><td class="num">${fmtTokens(v.output)}</td></tr>`).join("")}</table>
+        ${renderStageCostTable()}
+      </div>`;
+    }
+    if (kiro) {
+      html += `<div class="card"><h3>${t("kiroCreditsTitle")}</h3>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-value">${d.kiroCredits.toFixed(1)}</div><div class="stat-label">${t("totalCredits")}</div></div>
+          <div class="stat-box"><div class="stat-value blue">${d.kiroSessions.reduce((a,s)=>a+s.turns,0)}</div><div class="stat-label">${t("turns")}</div></div>
+          <div class="stat-box"><div class="stat-value">${kiro}</div><div class="stat-label">${t("sessions")}</div></div>
+          <div class="stat-box"><div class="stat-value yellow">${Math.round(Math.max(0,...d.kiroSessions.map(s=>s.contextPct)))}%</div><div class="stat-label">${t("peakCtx")}</div></div>
+        </div>
+        <h3 style="margin-top:16px">${t("bySession")}</h3>
+        <table class="token-table"><tr><th>${t("session")}</th><th>${t("model")}</th><th class="num">${t("turns")}</th><th class="num">${t("creditsCol")}</th><th class="num">Ctx%</th></tr>
+        ${d.kiroSessions.slice(0,40).map(s => `<tr><td>${esc(s.title)}</td><td><span class="pill">${esc(s.modelId||"—")}</span></td><td class="num">${s.turns}</td><td class="num">${s.credits.toFixed(1)}</td><td class="num">${Math.round(s.contextPct)}%</td></tr>`).join("")}</table>
+        ${renderStageCreditsTable()}
+      </div>`;
+    }
+    if (!claude && !kiro) html += `<div class="card"><div class="empty-note">${t("tkNone")}</div></div>`;
+    html += `<div class="reload-bar"><button class="btn" id="reTokensBtn">${t("tkReload")}</button><button class="btn ghost" id="switchTokensBtn">${t("switchFolder")}</button></div>`;
+    el.innerHTML = html;
+    $("reTokensBtn").onclick = async () => { await loadTokenData(); renderTokensTab(); };
+    $("switchTokensBtn").onclick = openTokensFolder;
+  }
+
+  // Per-stage USD cost (Claude) via audit.md time windows
+  function renderStageCostTable() {
+    const w = STATE && STATE.auditWindows;
+    if (!w || !w.length) return `<h3 style="margin-top:16px">${t("byStage")}</h3><div class="empty-note">${t("costNoAudit")}</div>`;
+    const res = attributeToWindows(tokenData.events, w, eventCost);
+    if (!res || !res.rows.length) return `<h3 style="margin-top:16px">${t("byStage")}</h3><div class="empty-note">${t("costNoEvents")}</div>`;
+    return `<h3 style="margin-top:16px">${t("byStage")} <span class="pill">${t("viaAudit")}</span></h3>
+      <table class="token-table"><tr><th>Stage</th><th class="num">${t("cost")}</th><th class="num">%</th></tr>
+      ${res.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${fmtMoney(v)}</td><td class="num">${res.total?Math.round(v/res.total*100):0}%</td></tr>`).join("")}
+      <tr><td><strong>Total</strong></td><td class="num"><strong>${fmtMoney(res.total)}</strong></td><td class="num">100%</td></tr></table>`;
+  }
+  // Per-stage credits (Kiro) via audit.md time windows
+  function renderStageCreditsTable() {
+    const w = STATE && STATE.auditWindows;
+    if (!w || !w.length) return `<h3 style="margin-top:16px">${t("byStage")}</h3><div class="empty-note">${t("credNoAudit")}</div>`;
+    const res = attributeToWindows(tokenData.kiroEvents, w, (e) => e.credits);
+    if (!res || !res.rows.length) return `<h3 style="margin-top:16px">${t("byStage")}</h3><div class="empty-note">${t("credNoEvents")}</div>`;
+    return `<h3 style="margin-top:16px">${t("byStage")} <span class="pill">${t("viaAudit")}</span></h3>
+      <table class="token-table"><tr><th>Stage</th><th class="num">${t("creditsCol")}</th><th class="num">%</th></tr>
+      ${res.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.toFixed(1)}</td><td class="num">${res.total?Math.round(v/res.total*100):0}%</td></tr>`).join("")}
+      <tr><td><strong>Total</strong></td><td class="num"><strong>${res.total.toFixed(1)}</strong></td><td class="num">100%</td></tr></table>`;
+  }
+
+  async function openTokensFolder() {
+    if (host) { host.postMessage({ type: "refreshTokens" }); return; }
+    if (!window.showDirectoryPicker) { alert(t("alertNoPicker")); return; }
+    try { tokenDirHandle = await window.showDirectoryPicker({ mode: "read" }); await loadTokenData(); renderTokensTab(); }
+    catch (e) { if (e.name !== "AbortError") alert(t("errRead") + e.message); }
+  }
+  async function collectJsonl(dir, depth, out) {
+    if (depth > 4) return;
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind === "file" && name.endsWith(".jsonl")) out.push({ handle: h, parent: dir });
+      else if (h.kind === "directory") await collectJsonl(h, depth + 1, out);
+    }
+  }
+  async function loadTokenData() {
+    if (host) { host.postMessage({ type: "refreshTokens" }); return; }
+    if (!tokenDirHandle) return;
+    const agg = { input:0, output:0, cacheRead:0, cacheWrite:0, messages:0, sessions:[], byModel:{}, events:[], kiroSessions:[], kiroEvents:[], kiroCredits:0 };
+    const files = []; await collectJsonl(tokenDirHandle, 0, files);
+    for (const { handle, parent } of files) {
+      let text = ""; try { text = await (await handle.getFile()).text(); } catch { continue; }
+      if (text.includes('"contextUsage"') || text.includes("session_metadata") || text.includes('"promptTurnSummaries"')) {
+        const ks = { title: handle.name, modelId: "", lastModifiedAt: null, contextPct: 0, credits: 0, turns: 0 };
+        try { const sj = JSON.parse(await (await (await parent.getFileHandle("session.json")).getFile()).text()); ks.title = sj.title || ks.title; ks.modelId = sj.modelId || ""; ks.lastModifiedAt = sj.lastModifiedAt || null; } catch {}
+        for (const line of text.split("\n")) {
+          if (!line.trim()) continue;
+          const m = line.match(/"usagePercentage":\s*([\d.]+)/); if (m) ks.contextPct = Math.max(ks.contextPct, parseFloat(m[1]));
+          if (line.includes('"promptTurnSummaries"')) {
+            try { const dj = JSON.parse(line); const arr = (dj.payload && dj.payload.promptTurnSummaries) || [];
+              const credits = arr.reduce((a, x) => a + (x.usage || 0), 0);
+              if (credits > 0) { ks.credits += credits; ks.turns++; agg.kiroCredits += credits; agg.kiroEvents.push({ ts: dj.timestamp || null, credits }); }
+            } catch {}
+          }
+        }
+        agg.kiroSessions.push(ks); continue;
+      }
+      const sess = { name: handle.name.replace(".jsonl", ""), input:0, output:0, cacheRead:0, cacheWrite:0, messages:0, lastTs:null };
+      for (const line of text.split("\n")) {
+        if (!line.trim()) continue; let d; try { d = JSON.parse(line); } catch { continue; }
+        const u = d.message && d.message.usage; if (!u) continue;
+        const model = (d.message && d.message.model) || t("unknownModel");
+        sess.messages++; agg.messages++;
+        sess.input += u.input_tokens||0; agg.input += u.input_tokens||0;
+        sess.output += u.output_tokens||0; agg.output += u.output_tokens||0;
+        sess.cacheRead += u.cache_read_input_tokens||0; agg.cacheRead += u.cache_read_input_tokens||0;
+        sess.cacheWrite += u.cache_creation_input_tokens||0; agg.cacheWrite += u.cache_creation_input_tokens||0;
+        if (!agg.byModel[model]) agg.byModel[model] = { input:0, output:0, messages:0 };
+        agg.byModel[model].input += u.input_tokens||0; agg.byModel[model].output += u.output_tokens||0; agg.byModel[model].messages++;
+        agg.events.push({ ts: d.timestamp||null, model, i: u.input_tokens||0, o: u.output_tokens||0, cr: u.cache_read_input_tokens||0, cw: u.cache_creation_input_tokens||0 });
+        if (d.timestamp && (!sess.lastTs || d.timestamp > sess.lastTs)) sess.lastTs = d.timestamp;
+      }
+      if (sess.messages > 0) agg.sessions.push(sess);
+    }
+    agg.sessions.sort((a, b) => (b.lastTs||"").localeCompare(a.lastTs||""));
+    agg.kiroSessions.sort((a, b) => (b.lastModifiedAt||0) - (a.lastModifiedAt||0));
+    tokenData = agg;
+  }
+  function fmtTokens(n) { if (n >= 1e6) return (n/1e6).toFixed(1)+"M"; if (n >= 1e3) return (n/1e3).toFixed(1)+"k"; return String(n); }
+  const PRICING = [[/opus/i,15,75],[/sonnet/i,3,15],[/haiku/i,.8,4]], PRICING_DEFAULT = [3,15];
+  function priceFor(m) { for (const [rx,i,o] of PRICING) if (rx.test(m||"")) return [i,o]; return PRICING_DEFAULT; }
+  function eventCost(ev) { const [pi,po] = priceFor(ev.model); return (ev.i*pi + ev.o*po + ev.cr*pi*0.1 + ev.cw*pi*1.25)/1e6; }
+  function fmtMoney(v) { return "$" + (v >= 100 ? v.toFixed(0) : v.toFixed(2)); }
+
+  // ========== Interaction wiring ==========
+  function wireCollapsers() {
+    document.querySelectorAll("[data-toggle-phase]").forEach(h => h.onclick = () => h.closest("[data-phase]").classList.toggle("collapsed"));
+    document.querySelectorAll("[data-toggle-stage]").forEach(h => h.onclick = (e) => { if (e.target.closest("[data-open]")) return; h.closest("[data-stage]").classList.toggle("open"); });
+    document.querySelectorAll("[data-open]").forEach(r => r.onclick = (e) => { e.stopPropagation(); switchTab("files"); const rel = r.dataset.open;
+      const row = $("tab-files").querySelector(`.tree-row[data-file="${CSS.escape(rel)}"]`); if (row) openFile(rel, row); });
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    document.querySelectorAll(".tabpane").forEach(p => p.classList.add("hidden"));
+    $("tab-" + name).classList.remove("hidden");
+  }
+  $("tabs").addEventListener("click", (e) => { const t = e.target.closest(".tab"); if (t) switchTab(t.dataset.tab); });
+
+  // pick / input / drop / reload
+  async function pickDirectory() {
+    if (host) { host.postMessage({ type: "pickFolder" }); return; }
+    if (window.showDirectoryPicker) { try { const h = await window.showDirectoryPicker(); await handleDirectoryHandle(h); } catch (e) {} }
+    else $("dirInput").click();
+  }
+  document.querySelectorAll(".pick-btn").forEach(b => b.onclick = pickDirectory);
+  $("pickInputBtn").onclick = () => $("dirInput").click();
+  $("dirInput").onchange = (e) => { if (e.target.files.length) handleInputFiles(e.target.files); };
+  $("reloadBtn").onclick = async () => { if (host) { host.postMessage({ type: "refresh" }); return; } if (lastDirHandle) await handleDirectoryHandle(lastDirHandle); else pickDirectory(); };
+
+  // ========== Auto-refresh (polling) ==========
+  // Only works with the File System Access API (a live dir handle). The webkitdirectory
+  // fallback hands us a one-shot FileList with no way to re-read without the user acting,
+  // so the toggle is disabled there with an explanatory tooltip.
+  function setAutoStatus(text, isPolling) {
+    const el = $("autoStatus"); if (!el) return;
+    el.classList.remove("hidden");
+    el.classList.toggle("polling", !!isPolling);
+    $("autoStatusText").textContent = text;
+  }
+  function stopAuto() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    $("autoStatus").classList.add("hidden");
+  }
+  async function pollOnce() {
+    if (polling || !lastDirHandle) return;
+    polling = true;
+    try {
+      // Re-check permission; it can be revoked, and querying keeps the grant warm.
+      if (lastDirHandle.queryPermission) {
+        let st = await lastDirHandle.queryPermission({ mode: "read" });
+        if (st === "prompt" && lastDirHandle.requestPermission) st = await lastDirHandle.requestPermission({ mode: "read" });
+        if (st !== "granted") { setAutoStatus(t("autoDenied"), false); return; }
+      }
+      const out = []; await walkHandle(lastDirHandle, "", out);
+      const sig = computeSig(out);
+      if (sig !== lastSig) {
+        finalize(out, lastDirHandle.name);   // finalize() resets lastSig + re-renders
+        flashUpdated();
+        setAutoStatus(t("autoUpdated", { time: nowHHMM() }), true);
+      } else {
+        setAutoStatus(t("autoChecked", { time: nowHHMM() }), true);
+      }
+    } catch (e) {
+      setAutoStatus(t("autoErr") + (e.message || e.name), false);
+    } finally { polling = false; }
+  }
+  function startAuto() {
+    if (!lastDirHandle) return;
+    stopAuto();
+    setAutoStatus(t("autoWatching", { s: AUTO_INTERVAL_MS/1000 }), true);
+    pollOnce();
+    autoTimer = setInterval(pollOnce, AUTO_INTERVAL_MS);
+  }
+  function nowHHMM() { const d = new Date(); return d.toTimeString().slice(0, 8); }
+  function flashUpdated() {
+    const chip = $("scanMeta"); if (!chip) return;
+    chip.classList.remove("flash-upd"); void chip.offsetWidth; chip.classList.add("flash-upd");
+  }
+  function refreshAutoAvailability() {
+    const wrap = $("autoWrap"), tog = $("autoToggle");
+    const supported = !!(window.showDirectoryPicker && lastDirHandle);
+    tog.disabled = !supported;
+    wrap.classList.toggle("disabled", !supported);
+    if (!supported) {
+      stopAuto();
+      wrap.title = window.showDirectoryPicker
+        ? t("autoTitlePick")
+        : t("autoTitleUnsupported");
+    } else {
+      wrap.title = t("autoTitle");
+      if (tog.checked) startAuto();
+    }
+  }
+  $("autoToggle").onchange = (e) => { if (e.target.checked) startAuto(); else { stopAuto(); setAutoStatus(t("autoPaused"), false); } };
+
+  const dz = $("dropzone");
+  ["dragenter","dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave","drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", async (e) => {
+    const items = e.dataTransfer.items;
+    if (items && items.length && items[0].getAsFileSystemHandle) {
+      const h = await items[0].getAsFileSystemHandle();
+      if (h && h.kind === "directory") { lastDirHandle = h; await handleDirectoryHandle(h); return; }
+    }
+    if (items && items.length && items[0].webkitGetAsEntry) {
+      const out = [], roots = []; for (const it of items) { const en = it.webkitGetAsEntry(); if (en) roots.push(en); }
+      let pending = 0, started = false; const done = () => finalize(out, (roots[0] && roots[0].name) || t("projectFallback"));
+      const readEntry = (entry, prefix) => {
+        if (entry.isFile) { if (!entry.name.toLowerCase().endsWith(".md")) return; pending++;
+          entry.file(f => { const r = new FileReader(); r.onload = () => { out.push({ path: (prefix?prefix+"/":"")+entry.name, name: entry.name, text: String(r.result||"") }); if (--pending === 0 && started) done(); }; r.onerror = () => { if (--pending === 0 && started) done(); }; r.readAsText(f); });
+        } else if (entry.isDirectory) { const rdr = entry.createReader(); const rb = () => rdr.readEntries(ents => { if (!ents.length) return; ents.forEach(en => readEntry(en, (prefix?prefix+"/":"")+entry.name)); rb(); }); rb(); }
+      };
+      roots.forEach(en => readEntry(en, "")); started = true; setTimeout(() => { if (pending === 0) done(); }, 400);
+    }
+  });
+
+  document.querySelectorAll("#langSel [data-lang]").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+  applyStatic();
+
+  // ========== IDE host mode ==========
+  // The extension sends { type: "v1files", root, files: [{ path, name, text, size, mtime }] }
+  // on open and whenever a .md under aidlc-docs/ changes, and { type: "tokens", tokens }
+  // with the same shape loadTokenData() builds from a transcripts folder.
+  if (host) {
+    window.addEventListener("message", (e) => {
+      const m = e.data || {};
+      if (m.type === "v1files" && Array.isArray(m.files)) {
+        const changed = computeSig(m.files) !== lastSig;
+        if (changed || !STATE) { finalize(m.files, String(m.root || t("projectFallback"))); if (STATE) flashUpdated(); }
+      } else if (m.type === "tokens" && m.tokens) {
+        tokenData = m.tokens;
+        renderTokensTab();
+      }
+    });
+    host.postMessage({ type: "ready" });
+  }
+
+  // Expose for test harness
+  window.__TEST_FINALIZE__ = finalize;
+  window.__TEST_SETLANG__ = setLang;
+})();
+</script>
+</body>
+</html>

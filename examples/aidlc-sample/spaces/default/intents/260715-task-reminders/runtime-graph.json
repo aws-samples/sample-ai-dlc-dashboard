@@ -1,0 +1,101 @@
+{
+  "workflow_id": "2026-07-15T14:00:00Z",
+  "scope": "feature",
+  "started_at": "2026-07-15T14:00:00Z",
+  "stages": [
+    {
+      "stage_slug": "workspace-scaffold",
+      "started_at": "2026-07-15T14:00:00Z",
+      "completed_at": "2026-07-15T14:00:02Z",
+      "agent": "orchestrator",
+      "sensor_firings": [],
+      "outcome": "approved",
+      "learnings_captured": { "from_orchestrator": 0, "from_user_addition": 0 }
+    },
+    {
+      "stage_slug": "workspace-detection",
+      "started_at": "2026-07-15T14:00:02Z",
+      "completed_at": "2026-07-15T14:00:05Z",
+      "agent": "orchestrator",
+      "sensor_firings": [],
+      "outcome": "approved",
+      "learnings_captured": { "from_orchestrator": 0, "from_user_addition": 0 }
+    },
+    {
+      "stage_slug": "state-init",
+      "started_at": "2026-07-15T14:00:05Z",
+      "completed_at": "2026-07-15T14:00:06Z",
+      "agent": "orchestrator",
+      "sensor_firings": [],
+      "outcome": "approved",
+      "learnings_captured": { "from_orchestrator": 0, "from_user_addition": 0 }
+    },
+    {
+      "stage_slug": "reverse-engineering",
+      "started_at": "2026-07-15T14:00:06Z",
+      "completed_at": "2026-07-15T14:52:00Z",
+      "agent": "aidlc-developer-agent",
+      "memory_entries": 5,
+      "memory_breakdown": { "interpretations": 2, "deviations": 0, "tradeoffs": 1, "open_questions": 2 },
+      "sensor_firings": [
+        { "id": "required-sections", "fire_id": "aa11bb22", "result": "passed", "ts": "2026-07-15T14:50:00Z" },
+        { "id": "upstream-coverage", "fire_id": "cc33dd44", "result": "passed", "ts": "2026-07-15T14:50:01Z" }
+      ],
+      "outcome": "approved",
+      "learnings_captured": { "from_orchestrator": 2, "from_user_addition": 1 }
+    },
+    {
+      "stage_slug": "practices-discovery",
+      "started_at": "2026-07-15T14:52:00Z",
+      "completed_at": "2026-07-15T15:30:00Z",
+      "agent": "aidlc-pipeline-deploy-agent",
+      "memory_entries": 8,
+      "memory_breakdown": { "interpretations": 3, "deviations": 1, "tradeoffs": 1, "open_questions": 3 },
+      "sensor_firings": [
+        { "id": "required-sections", "fire_id": "ee55ff66", "result": "failed", "ts": "2026-07-15T15:10:00Z" },
+        { "id": "required-sections", "fire_id": "gg77hh88", "result": "passed", "ts": "2026-07-15T15:12:00Z" },
+        { "id": "upstream-coverage", "fire_id": "ii99jj00", "result": "passed", "ts": "2026-07-15T15:12:01Z" }
+      ],
+      "outcome": "approved",
+      "learnings_captured": { "from_orchestrator": 3, "from_user_addition": 0 }
+    },
+    {
+      "stage_slug": "requirements-analysis",
+      "started_at": "2026-07-15T15:30:00Z",
+      "completed_at": "2026-07-15T16:40:00Z",
+      "agent": "aidlc-product-agent",
+      "memory_entries": 6,
+      "memory_breakdown": { "interpretations": 2, "deviations": 0, "tradeoffs": 1, "open_questions": 3 },
+      "sensor_firings": [
+        { "id": "required-sections", "fire_id": "kk11ll22", "result": "passed", "ts": "2026-07-15T16:35:00Z" }
+      ],
+      "outcome": "approved",
+      "learnings_captured": { "from_orchestrator": 2, "from_user_addition": 1 }
+    },
+    {
+      "stage_slug": "user-stories",
+      "started_at": "2026-07-15T16:40:00Z",
+      "completed_at": "2026-07-15T17:50:00Z",
+      "agent": "aidlc-product-agent",
+      "memory_entries": 7,
+      "memory_breakdown": { "interpretations": 2, "deviations": 2, "tradeoffs": 2, "open_questions": 1 },
+      "sensor_firings": [
+        { "id": "required-sections", "fire_id": "mm33nn44", "result": "passed", "ts": "2026-07-15T17:45:00Z" },
+        { "id": "upstream-coverage", "fire_id": "oo55pp66", "result": "passed", "ts": "2026-07-15T17:45:01Z" }
+      ],
+      "outcome": "approved",
+      "learnings_captured": { "from_orchestrator": 1, "from_user_addition": 2 }
+    },
+    {
+      "stage_slug": "domain-design",
+      "started_at": "2026-07-15T17:50:00Z",
+      "completed_at": null,
+      "agent": "aidlc-architect-agent",
+      "memory_entries": 3,
+      "memory_breakdown": { "interpretations": 1, "deviations": 0, "tradeoffs": 1, "open_questions": 1 },
+      "sensor_firings": [],
+      "outcome": "pending",
+      "learnings_captured": null
+    }
+  ]
+}
